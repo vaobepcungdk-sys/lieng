@@ -1,0 +1,39 @@
+{
+  "background_color": "#171038",
+  "description": "Bài 3 lá kiểu Việt Nam — Sáp, Đồng hoa, Liêng Bịp, Đĩ và điểm. Chơi với máy hoặc online cùng bạn bè bằng mã phòng.",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "../",
+  "lang": "vi",
+  "name": "Game Liêng Bịp",
+  "orientation": "any",
+  "scope": ".",
+  "short_name": "Liêng Bịp",
+  "start_url": ".",
+  "theme_color": "#171038"
+}
