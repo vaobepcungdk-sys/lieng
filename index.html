@@ -2,7 +2,7 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#171038" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -29,6 +29,8 @@
         --card-red:#d92338; --card-black:#20222e;
       }
       *{box-sizing:border-box}
+      /* Không zoom: chặn double-tap zoom, vẫn cuộn/kéo thanh trượt bình thường */
+      html,body{touch-action:manipulation; -webkit-text-size-adjust:100%}
       html,body{margin:0;padding:0}
       body{
         font-family:"Be Vietnam Pro",system-ui,sans-serif; color:var(--ink);
@@ -47,7 +49,7 @@
 
       /* ---------- Setup screen ---------- */
       .setup-wrap{max-width:760px; margin:18px auto 0}
-      .setup-card{background:var(--panel); border:1px solid rgba(140,150,255,.25); border-radius:20px; padding:22px 22px 18px; box-shadow:0 24px 60px rgba(0,0,0,.45); backdrop-filter:blur(6px)}
+      .setup-card{background:var(--panel); border:1px solid rgba(140,150,255,.25); border-radius:20px; padding:22px 22px 18px; box-shadow:0 24px 60px rgba(0,0,0,.45)}
       .setup-card h1{margin:0 0 4px; font-size:30px; font-weight:900; letter-spacing:.5px}
       .setup-card h1 .accent{color:var(--gold)}
       .setup-sub{color:var(--ink-dim); margin:0 0 18px; font-size:14px}
@@ -98,8 +100,8 @@
 
       /* seats */
       .seat{position:absolute; width:0; height:0; z-index:5}
-      .seat.out{opacity:.42; filter:grayscale(.7)}
-      .seat.folded .avatar{opacity:.45; filter:grayscale(.6)}
+      .seat.out{opacity:.42}
+      .seat.folded .avatar{opacity:.45}
       .avatar{position:absolute; left:0; top:0; transform:translate(-50%,-50%); width:clamp(44px,7.5vw,58px); height:clamp(44px,7.5vw,58px); border-radius:50%; display:grid; place-items:center; font-size:clamp(22px,4vw,30px); border:3px solid rgba(255,255,255,.65); box-shadow:0 6px 14px rgba(0,0,0,.4)}
       .seat.turn .avatar{border-color:var(--gold); box-shadow:0 0 0 4px rgba(245,197,66,.45), 0 0 22px rgba(245,197,66,.75)}
       .seat.winner .avatar{border-color:var(--gold); box-shadow:0 0 0 5px rgba(245,197,66,.85), 0 0 34px rgba(245,197,66,.95)}
@@ -187,16 +189,16 @@
       /* ---------- Highlight người đang lượt + đồng hồ vòng quanh avatar ---------- */
       #seats .seat.dimseat{opacity:.66}
       .seat.turn .avatar{animation:turnPulse 1.2s ease-in-out infinite}
-      @keyframes turnPulse{0%,100%{box-shadow:0 0 0 4px rgba(245,197,66,.5), 0 0 14px rgba(245,197,66,.55)}50%{box-shadow:0 0 0 6px rgba(245,197,66,.8), 0 0 24px rgba(245,197,66,.8)}}
+      @keyframes turnPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
       .tring{position:absolute; left:0; top:0; transform:translate(-50%,-50%) rotate(-90deg); width:clamp(58px,9.8vw,74px); height:clamp(58px,9.8vw,74px); pointer-events:none; z-index:6}
       .tring circle{fill:none; stroke-width:5.5}
       .tring-bg{stroke:rgba(255,255,255,.28)}
-      .tring-fg{stroke:#35e065; stroke-linecap:round; stroke-dasharray:207.35; stroke-dashoffset:0; transition:stroke-dashoffset .2s linear}
+      .tring-fg{stroke:#35e065; stroke-linecap:round; stroke-dasharray:207.35; stroke-dashoffset:0}
       .tring-fg.low{stroke:#ff4757}
       .tsec{position:absolute; left:0; top:0; transform:translate(-50%,-50%) translate(27px,-29px); z-index:9; background:#23264d; border:2px solid #35e065; color:#fff; font-weight:900; font-size:12px; min-width:24px; height:24px; border-radius:999px; display:grid; place-items:center; padding:0 4px}
       .tsec.low{border-color:#ff4757; color:#ff8f9a; animation:tagBlink .5s ease-in-out infinite}
       .turn-tag{position:absolute; left:0; top:0; z-index:9; background:var(--gold); color:#231a04; font-weight:900; font-size:11px; letter-spacing:.5px; border-radius:999px; padding:3px 10px; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,.45); animation:tagBlink 1s ease-in-out infinite}
-      @keyframes tagBlink{0%,100%{filter:brightness(1)}50%{filter:brightness(1.4)}}
+      @keyframes tagBlink{0%,100%{opacity:1}50%{opacity:.72}}
 
       /* ---------- Panel Tố (thanh kéo) ---------- */
       #raisePanel{position:relative; margin-top:10px; background:linear-gradient(180deg,#262a52,#171a36); border:2px solid rgba(245,197,66,.55); border-radius:18px; padding:14px; box-shadow:0 18px 44px rgba(0,0,0,.5)}
@@ -313,8 +315,11 @@
       @keyframes potPulse{0%{transform:scale(1)}35%{transform:scale(1.14)}100%{transform:scale(1)}}
       #dealLayer{perspective:1100px}
       .fly-card{will-change:transform}
-      /* huy hiệu số tiền đã đặt ván này của từng ghế: chỉ con số, gọn ở phía trong ghế */
-      .bet-chip{font-size:15px; font-weight:900; letter-spacing:.2px; padding:4px 13px; z-index:24; background:#0a0d26; border:2.5px solid var(--gold); color:#ffd94d; box-shadow:0 6px 16px rgba(0,0,0,.55), 0 0 14px rgba(245,197,66,.35)}
+      /* TIỀN CƯỢC NẰM NGAY PHÍA TRƯỚC NGƯỜI CHƠI: nhãn số tiền đặt sát mặt trong của cụm bài/avatar
+         (người phía trên: dưới bài; người phía dưới: trên bài; người hai bên: trên bài lệch vào trong),
+         không trôi ra gần POT hay lệch ngang sang ghế khác. Nổi trên thẻ tên để số luôn đọc được. */
+      .bet-chip{font-size:15px; font-weight:900; letter-spacing:.2px; padding:4px 13px; z-index:28; pointer-events:none; background:#0a0d26; border:2.5px solid var(--gold); color:#ffd94d; box-shadow:0 6px 16px rgba(0,0,0,.55), 0 0 14px rgba(245,197,66,.35)}
+      .bet-chip.bet-long{font-size:13px; padding:3px 9px}
       /* chip bay từ ghế vào POT khi có người theo/tố/tất tay */
       #chipLayer{position:absolute; inset:0; z-index:31; pointer-events:none; overflow:visible}
       .fly-chip{position:absolute; width:22px; height:22px; border-radius:50%; border:3px dashed rgba(255,255,255,.9); box-shadow:0 5px 12px rgba(0,0,0,.5), inset 0 0 0 3px rgba(0,0,0,.18); will-change:transform,opacity}
@@ -330,6 +335,7 @@
       #tableWrap.dense6 .card.mini{width:clamp(18px,5vw,24px); height:clamp(26px,7vw,34px); margin-left:-7px}
       #tableWrap.dense8 .card.mini{width:clamp(16px,4.6vw,22px); height:clamp(23px,6.4vw,31px); margin-left:-6px}
       #tableWrap.dense6 .bet-chip, #tableWrap.dense8 .bet-chip{font-size:14px; padding:3px 10px}
+      #tableWrap.dense6 .bet-chip.bet-long, #tableWrap.dense8 .bet-chip.bet-long{font-size:12.5px; padding:3px 8px}
       /* dòng thống kê thắng/thua/chuỗi thắng của người chơi */
       .ab-record{display:flex; gap:8px 16px; flex-wrap:wrap; font-size:13px; color:var(--ink-dim); margin-bottom:7px}
       .ab-record b{color:#9fe8b1; font-size:14px}
@@ -373,7 +379,7 @@
       .br-row.me{border-color:rgba(245,197,66,.55)}
       .br-row.turn{border-color:var(--gold); background:rgba(245,197,66,.14); box-shadow:0 0 14px rgba(245,197,66,.35)}
       .br-row.folded{opacity:.55}
-      .br-row.out{opacity:.45; filter:grayscale(.85)}
+      .br-row.out{opacity:.45}
       .br-row.out .br-money{color:#9a9ec4}
       .br-row.won{animation:brWinPulse .55s ease-in-out 3}
       @keyframes brWinPulse{0%,100%{background:rgba(40,44,84,.5)}50%{background:rgba(245,197,66,.32); box-shadow:0 0 16px rgba(245,197,66,.55)}}
@@ -456,7 +462,7 @@
       .info-card .ic-name{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3}
       .info-card .ic-money{font-size:11.5px; font-weight:800; color:var(--gold2); white-space:nowrap; line-height:1.3}
       .info-card .ic-win{font-size:11px; font-weight:900; color:var(--gold2); white-space:nowrap; margin-top:1px}
-      .info-card.out{opacity:.55; filter:grayscale(.7)}
+      .info-card.out{opacity:.55}
       .info-card.out .ic-money{color:#9a9ec4}
       @media(max-width:560px){
         .info-card{min-width:70px; padding:3px 8px 4px}
@@ -467,16 +473,12 @@
          Chỉ áp dụng trong giai đoạn cược (JS gắn class theo phase): đã úp -> mờ hẳn + xám;
          còn theo -> sáng hơn + viền sáng quanh cụm bài. Sang giai đoạn so bài, JS gỡ cả hai
          class nên mọi bài về độ sáng bình thường. Chuyển đổi mượt bằng transition. */
-      .card{transition:filter .35s ease, opacity .35s ease}
-      .mini-cards{transition:opacity .35s ease}
-      .mini-cards.mc-fold{opacity:.55}
-      .mini-cards.mc-fold .card{filter:brightness(.45) grayscale(.6) contrast(.85)}
-      .mini-cards.mc-live .card{filter:brightness(1.14)}
+      .mini-cards.mc-fold{opacity:.5}
       .mini-cards.mc-live .mc-row{box-shadow:0 0 0 2px rgba(255,240,180,.85), 0 0 16px rgba(245,197,66,.55); border-radius:8px}
-      #heroCards.mc-fold .card{filter:brightness(.45) grayscale(.6) contrast(.85); opacity:.55}
-      #heroCards.mc-live .card{filter:brightness(1.12); box-shadow:0 0 0 2px rgba(255,240,180,.8), 0 10px 22px rgba(0,0,0,.45)}
+      #heroCards.mc-fold .card{opacity:.55}
+      #heroCards.mc-live .card{box-shadow:0 0 0 2px rgba(255,240,180,.8), 0 10px 22px rgba(0,0,0,.45)}
       /* hàng người đã úp trong popup Bankroll: xám/mờ đi, không chữ trạng thái */
-      .br-row.folded{filter:grayscale(.55)}
+      .br-row.folded{opacity:.55}
       /* 2 nút Show bài / Úp bài ở khu vực cược sau khi ván kết thúc */
       .ab-row2{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:9px}
       .ab-btn.hide{background:#4a5178}
@@ -718,7 +720,7 @@
             <summary>📝 Đợt sửa theo báo cáo kiểm tra online — đã sửa những gì?</summary>
             <ul>
               <li><b>Panel Tăng cược thêm mục “Vui Xuân”:</b> đứng đầu trước Vốn của tôi / Theo tiền gà / Theo POT và là mục mở sẵn khi bấm Tăng cược, gồm 4 nút số cố định 10.000đ, 20.000đ, 50.000đ, 100.000đ và nút ALL IN — bấm nút số nào là tăng thêm đúng số đó, ALL IN là tố tất; số nhỏ hơn mức tăng tối thiểu hoặc lớn hơn tiền còn lại sẽ bị khóa mờ. Nút <b>⚔️ So ngoài</b> trên thanh công cụ cũng được đưa lên ngay cạnh nút Nhật ký cho dễ bấm.</li>
-              <li><b>Hiệu ứng + âm thanh + thống kê:</b> chia bài xong chờ một nhịp rồi lật chậm từng lá của bạn (lá nhấc lên, phát sáng, có tiếng lật); âm chia bài / tố / all-in / thắng ván rõ và căng hơn; có người theo/tố/tất tay là chip bay từ ghế vào POT, POT nảy nhẹ khi chip chạm; số cược trước mỗi người to đậm màu vàng trên nền tối, POT to rõ ở tâm bàn; nhãn cược tự chọn vị trí không chồng nhau kể cả bàn 8 người, bàn đông avatar/thẻ tên/bài mini tự thu gọn nhưng số cược vẫn to; thanh thao tác và popup Bankroll hiện thống kê thắng / thua / chuỗi thắng (kèm kỷ lục) của trận.</li>
+              <li><b>Hiệu ứng + âm thanh + thống kê:</b> chia bài gọn nhanh hơn, xong chờ một nhịp rồi lật từng lá của bạn (lá nhấc lên, phát sáng, có tiếng lật); âm chia bài / tố / all-in / thắng ván rõ nhưng nhẹ hơn, ít lớp chip chồng nhau; có người theo/tố/tất tay là chip bay từ ghế vào POT, POT nảy nhẹ khi chip chạm; số cược to đậm màu vàng trên nền tối và luôn nằm ngay phía trước từng người chơi — người phía trên thì dưới bài, người phía dưới thì trên bài, người hai bên thì trên bài lệch vào trong, của bạn thì ngay trên avatar — kể cả bàn 8 người, không còn trôi ra gần POT hay lệch sang ghế khác; POT to rõ ở tâm bàn; bàn đông avatar/thẻ tên/bài mini tự thu gọn nhưng số cược vẫn to, thẻ tên tự né nhãn cược; thanh thao tác và popup Bankroll hiện thống kê thắng / thua / chuỗi thắng (kèm kỷ lục) của trận. <b>Tối ưu mượt + bỏ zoom:</b> giảm hiệu ứng nặng vẽ lại liên tục, phần giao diện không đổi không dựng lại, máy nghĩ nhanh hơn, và không còn chụm tay/nhấn đúp để phóng to màn hình nữa.</li>
               <li><b>Vào phòng online:</b> hiện trạng thái kết nối từng bước + nút Hủy, báo lỗi theo từng loại (sai mã / chủ phòng offline / phòng đầy → vào xem / lỗi mạng), mỗi tab có mã định danh riêng.</li>
               <li><b>Vai trò Người xem (Viewer):</b> phòng đầy hoặc đang giữa trận → vào xem (thấy bàn, POT, log; không bài, không nút cược), có nút Xin vào ghế để chủ phòng duyệt; người chơi có nút Rời ghế → Xem.</li>
               <li><b>Phân quyền ở phía chủ phòng:</b> mọi lệnh quản trị (bắt đầu trận, đổi setting, đuổi người, đặt tiền, đổi ghế) gửi từ khách đều bị chủ phòng từ chối và ghi log — không chỉ ẩn nút.</li>
@@ -943,7 +945,7 @@
             <li>Phá hòa áp dụng thống nhất cho mọi bộ: cùng dãy Liêng Bịp/Đồng hoa thì dãy cao hơn thắng trước (Q-K-A cao nhất, A-2-3 thấp nhất); hai bộ vẫn ngang nhau (cùng dãy, cùng điểm, cùng Đĩ, cùng hạng Sáp) thì so theo <b>chất của cả 3 lá</b> — chất lớn nhất trước (Rô &gt; Cơ &gt; Tép &gt; Bích), chất lớn nhất bằng nhau thì so hạng của lá mang chất đó, rồi lần lượt các lá còn lại theo thứ tự chất giảm dần. Luôn phân định được thắng thua, không chia pot.</li>
             <li><b>Panel Tố</b> chọn <b>phần tăng thêm</b> theo 4 cách: theo <b>vốn còn lại sau khi trừ phần cần theo</b> (MIN = tăng thêm tối thiểu 1× gà, 1/4, 1/2, 3/4, ALL IN = tố tất), theo <b>tiền gà</b> (tăng thêm 1x, 2x, 5x, 10x gà, Tố tất), theo <b>POT hiện tại</b> (tăng thêm 0.25x, 0.5x, 1x, 2x POT, Tố tất), <b>Vui Xuân</b> (tăng thêm đúng số cố định 10.000đ, 20.000đ, 50.000đ, 100.000đ hoặc ALL IN tố tất; số nào nhỏ hơn mức tăng tối thiểu hoặc lớn hơn tiền còn lại sẽ bị khóa) — kèm thanh kéo, ô nhập số và nút −/+ (mỗi nấc = 1 lần tiền gà, giữ để tăng/giảm liên tục). Panel luôn hiện rõ 3 con số: <b>Tăng thêm</b> Xđ · <b>Tổng cược của bạn ván này</b> Yđ (chỉ tính tiền vòng tố, <b>không gồm tiền gà</b>) · <b>Bạn bỏ vào ngay</b> Zđ. Số tiền làm tròn về bội số 1.000đ gần nhất và tự nâng lên mức tối thiểu nếu preset nhỏ hơn.</li>
             <li><b>Xáo bài &amp; chia bài:</b> mỗi ván dùng bộ 52 lá mới, xáo Fisher–Yates bằng <b>nguồn ngẫu nhiên mật mã</b> của trình duyệt (crypto.getRandomValues, lấy số không thiên lệch) — không dùng Math.random cho việc xáo, không ai (kể cả máy) biết trước hay chọn được lá. Chia <b>vòng tròn từng lá 1-1-1</b> bắt đầu từ người đi đầu, đi tiếp theo chiều tay phải, đủ 3 vòng như bàn thật.</li>
-            <li><b>Tiền gà tách riêng tiền cược khi hiển thị:</b> vào ván, tiền gà của mọi người bay thẳng vào pot. Mọi con số "đã cược / mức cược" hiển thị sau đó (huy hiệu tại ghế, thanh thao tác, panel Tố, nhật ký) chỉ tính <b>tiền của vòng tố</b>, không cộng tiền gà; gà được ghi tách riêng ("Gà đã vào pot"), còn POT vẫn là tổng thật = gà + cược.</li>
+            <li><b>Tiền gà tách riêng tiền cược khi hiển thị:</b> vào ván, tiền gà của mọi người bay thẳng vào pot. Mọi con số "đã cược / mức cược" hiển thị sau đó (nhãn tiền cược ngay phía trước từng người chơi trên bàn, thanh thao tác, panel Tố, nhật ký) chỉ tính <b>tiền của vòng tố</b>, không cộng tiền gà; gà được ghi tách riêng ("Gà đã vào pot"), còn POT vẫn là tổng thật = gà + cược.</li>
             <li>Thiếu tiền để Tố ở mức tối thiểu thì được Tố tất bằng toàn bộ tiền còn lại và vẫn được lật bài so. Không đủ tiền gà đầu ván thì bị loại khỏi bàn. Khi all-in lệch tiền, pot được chia theo từng mức cược: người ít tiền chỉ ăn tới mức mình đã bỏ, phần vượt không ai theo được trả lại cho người bỏ thừa, phần vượt có người theo tiếp thành pot phụ so riêng giữa những người đã bỏ tới mức đó.</li>
             <li>Thưởng Sáp/Đồng hoa do <b>mọi người đã tham gia ván đó</b> trả (kể cả người đã bỏ bài); ai không đủ tiền thì trả phần còn lại. Nếu thắng vì mọi người đều bỏ, người thắng phải lật bài chứng minh mới được nhận thưởng.</li>
             <li>Hết tiền (không đủ tiền gà) là bị loại. Trận kết thúc khi chỉ còn 1 người đủ tiền chơi tiếp, hoặc khi bạn hết tiền.</li>
@@ -1815,6 +1817,12 @@ function simulateMatch(cfg, maxHands){
 "use strict";
 /* ================= UI + ĐIỀU PHỐI ================= */
 var $ = function(id){ return document.getElementById(id); };
+/* KHÔNG ZOOM: chặn chụm tay phóng to (Safari iOS bỏ qua user-scalable) và Ctrl+cuộn chuột trên máy tính.
+   Cuộn trang, kéo thanh trượt, bấm nút vẫn bình thường. */
+["gesturestart","gesturechange","gestureend"].forEach(function(ev){
+  document.addEventListener(ev, function(e){ e.preventDefault(); }, { passive:false });
+});
+document.addEventListener("wheel", function(e){ if(e.ctrlKey) e.preventDefault(); }, { passive:false });
 var BOT_NAMES = ["Tuấn Anh","Hương Lan","Minh Quân","Thảo Nguyên","Đức Huy","Ngọc Ánh","Khải Hoàn","Phương Vy","Hùng Dũng","Trang Đài","Bảo Long","Mai Chi","Quốc Bảo","Yến Nhi"];
 var BOT_FACES = [["🦊","#e8833a"],["🐼","#5b8dd9"],["🦁","#d9a441"],["🐰","#e77fb1"],["🐯","#c95f2e"],["🦉","#7a5fd0"],["🐶","#a9743f"],["🐱","#d95f7a"],["🦄","#9a5fd0"],["🐸","#5da24a"],["🦋","#4aa3c7"],["🐙","#c74a7d"],["🦜","#3fae8a"],["🐳","#4a7dc9"]];
 var LVL_INFO = [
@@ -1992,8 +2000,8 @@ function sndFlipFx(){ cardSlide(0, true); setTimeout(function(){ sndDealLand(); 
 function sndRaiseFx(scale){ // Tăng cược: chồng chip đặt xuống + chip lách cách — cược càng lớn, lớp chip càng nhiều và dài
   scale = Math.max(0, Math.min(1, scale||0));
   chipStackThud(0, 0.07);
-  chipCascade(5 + Math.round(scale*10), 0.07, 0.045 + scale*0.014, 0.02);
-  if(scale>0.45) chipCascade(5, 0.042, 0.05, 0.16 + scale*0.12);
+  chipCascade(3 + Math.round(scale*6), 0.07, 0.05 + scale*0.014, 0.02);
+  if(scale>0.45) chipCascade(3, 0.042, 0.05, 0.16 + scale*0.12);
 }
 function sndCallFx(){ // Theo: gõ knock dứt khoát + vài chip gọn — khác rõ Tăng cược (không đổ chip dài)
   sndKnock(0);
@@ -2001,9 +2009,9 @@ function sndCallFx(){ // Theo: gõ knock dứt khoát + vài chip gọn — khá
 }
 function sndAllInFx(){ // Tất tay: gõ dồn tăng tốc -> đặt chồng chip lớn -> chip đổ ồ ạt + trầm chốt
   var t=0, iv=0.12;
-  for(var i=0;i<9;i++){ sndKnock(t); t+=iv; iv*=0.85; }
+  for(var i=0;i<5;i++){ sndKnock(t); t+=iv; iv*=0.85; }
   chipStackThud(t, 0.12);
-  chipCascade(20, 0.075, 0.04, t+0.02);
+  chipCascade(10, 0.075, 0.045, t+0.02);
   beep(68, 0.5, "sine", 0.15, t);
   beep(880, 0.18, "square", 0.035, t+0.05, 1760);
 }
@@ -2019,17 +2027,17 @@ function sndBrokeFx(){ // Hết tiền / bị loại: ba nốt trầm đi xuốn
 }
 function sndDrumrollFx(){ // trống dồn hồi hộp ~1.2s tăng tốc dần trước khi lật bài so
   var t=0, iv=0.11;
-  for(var i=0;i<14;i++){ noiseHit(0.05, 240, 0.05, t, "lowpass"); if(i%4===0) beep(70, 0.09, "sine", 0.04, t); t+=iv; iv=Math.max(0.05, iv*0.9); }
+  for(var i=0;i<8;i++){ noiseHit(0.05, 240, 0.05, t, "lowpass"); if(i%4===0) beep(70, 0.09, "sine", 0.04, t); t+=iv; iv=Math.max(0.06, iv*0.9); }
 }
 function sndWinFx(big, scale){ // Thắng ván: hợp âm trưởng vui đi lên + chip rơi theo độ lớn pot; thắng Sáp/Đồng hoa thêm một vòng hợp âm nữa
   scale = Math.max(0, Math.min(1, scale||0));
   [523,659,784,1046].forEach(function(f,i){ beep(f, 0.18, "triangle", 0.075, i*0.08); beep(f/2, 0.16, "sine", 0.04, i*0.08); });
   beep(1318, 0.34, "triangle", 0.06, 0.34);
   beep(1568, 0.4, "triangle", 0.05, 0.46);
-  chipCascade(7 + Math.round(scale*11), 0.065, 0.055, 0.3);
+  chipCascade(4 + Math.round(scale*6), 0.065, 0.055, 0.3);
   if(big){
     [659,784,1046,1318].forEach(function(f,i){ beep(f, 0.22, "triangle", 0.04, 0.52+i*0.09); });
-    chipCascade(8, 0.05, 0.05, 0.55);
+    chipCascade(4, 0.05, 0.05, 0.55);
   }
 }
 var _lastTickSnd=0;
@@ -2282,6 +2290,7 @@ function seatPos(i, n, viewer){
   var x = 50 + 39.5*Math.cos(ang), y = 50 + 39*Math.sin(ang);
   return {x:x, y:y, rel:rel, ang:ang};
 }
+var _lastSeatsHTML=null, _lastBrHTML=null, _lastHeroHTML=null, _lastHsHTML=null, _lastLogKey=null, _lastBarHTML=null;
 function render(v){
   view=v;
   /* POT hiển thị = tổng thật TRỪ phần gà đang bay vào (uiPotHold) — trong lúc token gà bay đầu ván,
@@ -2364,6 +2373,30 @@ function render(v){
   var placedCards=[];
   function rectHit(a,b){ return a[0]<b[2]-0.5 && a[2]>b[0]+0.5 && a[1]<b[3]-0.5 && a[3]>b[1]+0.5; }
   function ovArea(a,b){ var x=Math.min(a[2],b[2])-Math.max(a[0],b[0]); var y=Math.min(a[3],b[3])-Math.max(a[1],b[1]); return (x>0&&y>0)?x*y:0; }
+  /* TIỀN CƯỢC Ở PHÍA TRƯỚC NGƯỜI CHƠI — vị trí CỐ ĐỊNH theo ghế, không thuật toán né chồng lấn
+     đẩy nhãn trôi ngang/gần POT nữa (bàn đông nhãn từng bị đẩy xa khỏi chủ của nó, rất khó nhìn):
+       - người nửa trên bàn: nhãn ngay DƯỚI cụm bài của họ, căn giữa theo cụm bài;
+       - người nửa dưới bàn: nhãn ngay TRÊN cụm bài của họ, căn giữa theo cụm bài;
+       - người đúng hai bên trái/phải: nhãn trên cụm bài, lệch vào phía trong bàn (dưới bài là avatar/thẻ tên và mép POT che mất);
+       - chính bạn (bài lớn ở dưới bàn): nhãn ngay trên avatar, hướng vào tâm bàn.
+     Thẻ tên+tiền (đặt sau, bên dưới) tự né các nhãn này — nhãn cược không bao giờ phải nhường chỗ. */
+  var betSpots={}, betRects=[];
+  v.players.forEach(function(p){
+    if(!(p.inHand && (p.bet-v.ante)>0 && v.phase!=="handEnd" && !p.out)) return;
+    var g=geo[p.idx], pos=g.pos;
+    var bw=30+fmt(p.bet-v.ante).length*9.2, bh=30, cx, cy;
+    if(p.idx===myIdx){ cx=g.sx; cy=g.sy-52; }
+    else{
+      var ccx=g.sx+g.mcx, ccy=g.sy+g.mcy;   // tâm cụm bài mini của chính người đó
+      if(Math.abs(pos.y-50)<=12){ cx=ccx+(pos.x<50?1:-1)*Math.max(16,Math.min(42,tW*0.05)); cy=ccy-42; }
+      else if(pos.y<50){ cx=ccx; cy=ccy+42; }
+      else{ cx=ccx; cy=ccy-42; }
+    }
+    cx=Math.max(bw/2+2, Math.min(tW-bw/2-2, cx));
+    cy=Math.max(bh/2+2, Math.min(tH-bh/2-2, cy));
+    betSpots[p.idx]=[cx,cy];
+    betRects.push([cx-bw/2, cy-bh/2, cx+bw/2, cy+bh/2]);
+  });
   function cardBadness(R){
     var bad=0;
     if(R[0]<-8.5) bad+=(-8.5-R[0])*60; if(R[2]>tW+8.5) bad+=(R[2]-tW-8.5)*60;
@@ -2377,6 +2410,7 @@ function render(v){
       if(g.mcR) bad += ovArea(R, g.mcR)*2;                  // đè cụm bài
     }
     for(var k=0;k<placedCards.length;k++) bad += ovArea(R, placedCards[k])*3;
+    for(var b=0;b<betRects.length;b++) bad += ovArea(R, betRects[b])*4;   // thẻ tên né nhãn cược phía trước người chơi
     return bad;
   }
   function pickCardSpot(g){
@@ -2416,32 +2450,6 @@ function render(v){
     var ra=a.pos.rel===0?0:1, rb=b.pos.rel===0?0:1;
     return (ra-rb) || (a.sy-b.sy);
   }).forEach(function(g){ cardSpots[g.idx]=pickCardSpot(g); });
-  /* NHÃN CƯỢC chống chồng: mỗi nhãn thử nhiều vị trí quanh vòng trong ghế (gần/xa tâm + lệch ngang),
-     chấm điểm chồng lấn với nhãn cược khác + POT + tràn bàn, chọn chỗ ít chồng nhất.
-     Ưu tiên đặt nhãn cược LỚN trước. Số cược luôn giữ cỡ to — chỉ dời vị trí, không thu nhỏ chữ. */
-  var betSpots={}, placedBets=[];
-  v.players.filter(function(p){ return p.inHand && (p.bet-v.ante)>0 && v.phase!=="handEnd" && !p.out; })
-    .sort(function(a,b){ return b.bet-a.bet; })
-    .forEach(function(p){
-      var pos=geo[p.idx].pos;
-      var bw=30+fmt(p.bet-v.ante).length*9.2, bh=32;
-      var best=null, bestBad=Infinity;
-      [0.70,0.60,0.80,0.52,0.88,0.44].forEach(function(f){
-        [-46,-28,0,28,46].forEach(function(tang){
-          var cx=50+(pos.x-50)*f, cy=50+(pos.y-50)*(f-0.02);
-          var px=cx/100*tW - Math.sin(pos.ang)*tang, py=cy/100*tH + Math.cos(pos.ang)*tang;
-          var R=[px-bw/2, py-bh/2, px+bw/2, py+bh/2];
-          var bad=ovArea(R,potRect)*4;
-          placedBets.forEach(function(q){ bad+=ovArea(R,q)*5; });
-          placedCards.forEach(function(q){ bad+=ovArea(R,q)*5; }); // né cả thẻ tên+tiền
-          geo.forEach(function(g){ if(g.mcR) bad+=ovArea(R,g.mcR)*1.5; }); // và cụm bài mini
-          if(R[0]<2) bad+=(2-R[0])*80; if(R[2]>tW-2) bad+=(R[2]-tW+2)*80;
-          if(R[1]<2) bad+=(2-R[1])*80; if(R[3]>tH-2) bad+=(R[3]-tH+2)*80;
-          if(bad<bestBad){ bestBad=bad; best=[px,py,R]; }
-        });
-      });
-      placedBets.push(best[2]); betSpots[p.idx]=[best[0],best[1]];
-    });
   v.players.forEach(function(p){
     var gd=geo[p.idx], pos=gd.pos;
     /* BUG-10: isTurn lấy từ v.turn — NGUỒN DUY NHẤT của view này; vòng sáng ghế, nhãn "Lượt của bạn"
@@ -2481,11 +2489,13 @@ function render(v){
       '<div class="avatar" style="background:'+p.color+'">'+roleBadge+p.avatar+(p.isDealer?'<span class="dealer-chip">D</span>':"")+'</div>'+
       cardsHTML+
       '</div>';
-    /* Huy hiệu tại ghế = tiền CƯỢC của vòng tố THUẦN (p.bet nội bộ TRỪ tiền gà): gà đã bay vào pot
-       nên KHÔNG cộng vào đây nữa — chưa ai cược thì không hiện huy hiệu (số thuần cược = 0). */
+    /* Tiền cược đặt NGAY PHÍA TRƯỚC người chơi (vị trí cố định tính ở betSpots phía trên) =
+       tiền CƯỢC của vòng tố THUẦN (p.bet nội bộ TRỪ tiền gà): gà đã bay vào pot nên KHÔNG cộng
+       vào đây nữa — chưa ai cược thì không hiện nhãn (số thuần cược = 0). */
     var betShown = p.bet - v.ante;
     if(p.inHand && betShown>0 && v.phase!=="handEnd" && !p.out && betSpots[p.idx]){
-      seatsHTML += '<div class="bet-chip" style="left:'+Math.round(betSpots[p.idx][0])+'px;top:'+Math.round(betSpots[p.idx][1])+'px">'+fmt(betShown)+'</div>';
+      var betTxt = fmt(betShown);
+      seatsHTML += '<div class="bet-chip'+(betTxt.length>8?" bet-long":"")+'" style="left:'+Math.round(betSpots[p.idx][0])+'px;top:'+Math.round(betSpots[p.idx][1])+'px">'+betTxt+'</div>';
     }
     /* THẺ TÊN + TIỀN của chính ghế đó — MỘT khối duy nhất đặt NGOÀI vành bàn sát ghế:
        dòng trên là TÊN, dòng dưới là TIỀN CÒN LẠI đầy đủ. Thẻ là phần tử riêng ngoài .seat,
@@ -2509,7 +2519,7 @@ function render(v){
        Người thắng chỉ đánh dấu gọn ngay tại ghế của họ: viền avatar phát sáng (.seat.winner)
        + dòng "🏆 Thắng +Xđ" trong thẻ tên+tiền của chính ghế đó. */
   });
-  $("seats").innerHTML = seatsHTML;
+  if(seatsHTML!==_lastSeatsHTML){ _lastSeatsHTML=seatsHTML; $("seats").innerHTML = seatsHTML; }
 
   // BANKROLL — nội dung của POPUP 💰 Bankroll: mọi người chơi, xếp theo đúng thứ tự ghế quanh bàn (bắt đầu từ người xem),
   // mỗi người 1 hàng cố định — avatar, tên, trạng thái và số vốn đầy đủ; render sẵn kể cả khi popup đang đóng.
@@ -2518,7 +2528,7 @@ function render(v){
     var ordered = v.players.slice().sort(function(a,b){
       return ((a.idx-myIdx+n)%n) - ((b.idx-myIdx+n)%n);
     });
-    brEl.innerHTML = ordered.map(function(p){
+    var brHTML = ordered.map(function(p){
       var isTurn2 = v.turn===p.idx && v.phase==="bet";
       var isWon = v.phase==="handEnd" && v.winnerIdx===p.idx;
       var rc=["br-row"];
@@ -2534,14 +2544,15 @@ function render(v){
         '<div class="br-mid"><div class="br-name">'+esc(p.name)+rbadge+'</div>'+'<div class="br-stat">🏆 Thắng '+(p.wins||0)+' · Thua '+(p.losses||0)+' · Chuỗi thắng '+(p.streak||0)+' (kỷ lục '+(p.bestStreak||0)+')</div>' + (p.sideHeld>0 ? '<div class="br-stat">⚔️ Đang giữ so ngoài: '+fmt(p.sideHeld)+'</div>' : '')+'</div>'+
         '<div class="br-money">'+fmt(p.money)+'</div></div>';
     }).join("");
+    if(brHTML!==_lastBrHTML){ _lastBrHTML=brHTML; brEl.innerHTML = brHTML; }
   }
 
   // bài của người xem — KHU VỰC BÀI RIÊNG cố định dưới bàn: 3 lá to xếp cạnh nhau, khoảng cách đều.
   // Trong lúc animation chia bài chạy (uiDealing) khu vực để trống — lá bay sẽ đáp xuống đúng vị trí này rồi mới hiện bài thật.
   var hero=$("heroCards");
-  if(me && me.inHand && !uiDealing){
-    hero.innerHTML = me.cards.map(function(c){ return cardHTML(c, "big"+(v.winnerIdx===myIdx&&v.phase==="handEnd"?" hl":"")); }).join("");
-  } else hero.innerHTML="";
+  var heroHTML = (me && me.inHand && !uiDealing)
+    ? me.cards.map(function(c){ return cardHTML(c, "big"+(v.winnerIdx===myIdx&&v.phase==="handEnd"?" hl":"")); }).join("") : "";
+  if(heroHTML!==_lastHeroHTML){ _lastHeroHTML=heroHTML; hero.innerHTML = heroHTML; }
   /* Bài của "Bạn" cũng theo đúng quy tắc độ sáng như mọi ghế: chỉ trong giai đoạn cược —
      đã úp -> mờ hẳn (mc-fold), còn theo -> sáng hơn (mc-live); so bài xong (handEnd) gỡ cả hai, về bình thường. */
   hero.classList.toggle("mc-fold", !!(me && me.inHand && me.folded && v.phase==="bet"));
@@ -2549,17 +2560,18 @@ function render(v){
   // nhãn điểm/bộ bài LỚN của chính mình: hàng riêng ngay trên cụm bài trong khu vực bài riêng,
   // ẩn bằng visibility (giữ nguyên chiều cao hàng) để bố cục không nhảy; ẩn trong lúc bài đang bay để không lộ bài trước khi lật xong
   var hs=$("heroScore");
-  if(me && me.inHand && me.evName && !uiDealing){
-    hs.innerHTML = "<span>Bài của bạn: <b>"+esc(me.evName)+"</b></span>";
-    hs.classList.remove("hs-off");
-  } else {
-    hs.innerHTML = "<span>Bài của bạn: <b>…</b></span>";
-    hs.classList.add("hs-off");
-  }
+  var hsShow = !!(me && me.inHand && me.evName && !uiDealing);
+  var hsHTML = "<span>Bài của bạn: <b>"+(hsShow?esc(me.evName):"…")+"</b></span>";
+  if(hsHTML!==_lastHsHTML){ _lastHsHTML=hsHTML; hs.innerHTML = hsHTML; }
+  hs.classList.toggle("hs-off", !hsShow);
 
   // nhật ký đầy đủ — nội dung của POPUP 📜 Nhật ký (render sẵn kể cả khi popup đang đóng để mở là thấy ngay dữ liệu mới nhất)
-  $("logFull").innerHTML = v.log.map(function(l){ return '<div class="'+(l.cls||"")+'">'+esc(l.msg)+'</div>'; }).join("");
-  if(!$("modalLog").classList.contains("hidden")) $("logFull").scrollTop = 1e6;
+  var logKey = v.handNo+"|"+v.log.length+"|"+(v.log.length?v.log[v.log.length-1].msg:"");
+  if(logKey!==_lastLogKey){
+    _lastLogKey=logKey;
+    $("logFull").innerHTML = v.log.map(function(l){ return '<div class="'+(l.cls||"")+'">'+esc(l.msg)+'</div>'; }).join("");
+    if(!$("modalLog").classList.contains("hidden")) $("logFull").scrollTop = 1e6;
+  }
   soundDirector(v);
   chipDirector(v);
   renderActions(v);
@@ -2632,7 +2644,7 @@ function flyChips(v, p, delta){
   var pp=$("potPill");
   if(pp){ var wr=wrap.getBoundingClientRect(), pr=pp.getBoundingClientRect();
     if(pr.width>0){ tx=(pr.left-wr.left)+pr.width/2; ty=(pr.top-wr.top)+pr.height/2; } }
-  var nChips = p.allin ? 7 : Math.min(6, 3+Math.floor(delta/Math.max(1,v.ante)));
+  var nChips = p.allin ? 5 : Math.min(4, 2+Math.floor(delta/Math.max(1,v.ante)));
   var colors=["#f5c542","#e23a4e","#3b6fe0","#35b558"];
   for(var i=0;i<nChips;i++){
     var chip=document.createElement("div");
@@ -2649,20 +2661,23 @@ function flyChips(v, p, delta){
         { transform:"translate(-50%,-50%) translate(0px,0px) scale(.7) rotate(0deg)", opacity:0 },
         { transform:"translate(-50%,-50%) translate("+(dx*0.5)+"px,"+(dy*0.5-lift)+"px) scale(1.05) rotate(160deg)", opacity:1, offset:.55 },
         { transform:"translate(-50%,-50%) translate("+dx+"px,"+dy+"px) scale(.8) rotate(320deg)", opacity:.95 }
-      ], { duration:540, delay:i*55, easing:"cubic-bezier(.3,.7,.4,1)", fill:"backwards" });
+      ], { duration:440, delay:i*40, easing:"cubic-bezier(.3,.7,.4,1)", fill:"backwards" });
       an.onfinish=done;
-    } else setTimeout(done, 560+i*55);
+    } else setTimeout(done, 460+i*40);
   }
-  if(pp) setTimeout(function(){
-    pp.classList.remove("pulse"); void pp.offsetWidth; pp.classList.add("pulse");
-    setTimeout(function(){ pp.classList.remove("pulse"); }, 420);
-  }, 480+nChips*55);
+  if(pp && pp.animate) setTimeout(function(){
+    pp.animate([{transform:"scale(1)"},{transform:"scale(1.1)",offset:.4},{transform:"scale(1)"}], {duration:320, easing:"ease-out"});
+  }, 400+nChips*40);
 }
 
 /* ---------- thanh hành động ---------- */
 var abCollapsed=false, abCollapseKey="";
 var showHide={}; // handNo -> true khi người chơi cục bộ đã bấm Show hoặc Úp ở giai đoạn kết quả ván đó (ẩn 2 nút, giữ úp nếu là Úp)
 var nhFor=-1, nhStartAt=0; // ván đang hiện dải đếm ngược sang ván mới + mốc bắt đầu đếm (5 giây)
+function setBarHTML(bar, html){
+  if(html===_lastBarHTML) return false;
+  _lastBarHTML=html; bar.innerHTML=html; return true;
+}
 function renderActions(v){
   var bar=$("actionBar");
   var me=v.players[myIdx];
@@ -2677,7 +2692,7 @@ function renderActions(v){
       (needS>0 ? '<span class="ab-need">Cần theo: <b>'+fmt(needS)+'</b></span>' : '')+'</div>';
   }
   if(uiDealing){
-    bar.innerHTML = stats + '<div class="ab-wait">🃏 Đang chia bài…</div>';
+    setBarHTML(bar, stats + '<div class="ab-wait">🃏 Đang chia bài…</div>');
     return;
   }
   var myTurn = v.phase==="bet" && v.turn===myIdx && me && !me.folded && !me.allin;
@@ -2686,7 +2701,7 @@ function renderActions(v){
     $("raisePanel").classList.add("hidden");
     if(v.phase==="handEnd"){
       if(v.finished){
-        bar.innerHTML = stats + '<div class="ab-wait">Ván '+v.handNo+' kết thúc — trận đã xong.</div>';
+        setBarHTML(bar, stats + '<div class="ab-wait">Ván '+v.handNo+' kết thúc — trận đã xong.</div>');
       } else {
         /* Dải thông báo gọn KHÔNG chặn thao tác: người thắng + số tiền + đếm ngược 5→1,
            hết giờ phía giữ ván tự chia ván mới (khách nhận ván mới theo chủ phòng). */
@@ -2722,16 +2737,16 @@ function renderActions(v){
               potExtra += '<br>↩️ Trả lại <b>'+fmt(x.amount)+'</b> cho <b>'+esc(v.players[x.idx].name)+'</b> (phần vượt mức người ít tiền đã theo)';
           });
         }
-        bar.innerHTML = stats + '<div class="ab-wait" id="nhStrip">🏆 <b>'+esc(wn?wn.name:"")+'</b> thắng <b>'+(v.winInfo?fmt(v.winInfo.pot+v.winInfo.bonus):"")+'</b>'+(v.winInfo?' bằng '+esc(v.winInfo.handName):'')+potExtra+'<br>Ván tiếp theo bắt đầu sau <span id="nhCount">5</span> giây</div>' + sideRes + showBtns;
-        if(showBtns){
+        var barChanged = setBarHTML(bar, stats + '<div class="ab-wait" id="nhStrip">🏆 <b>'+esc(wn?wn.name:"")+'</b> thắng <b>'+(v.winInfo?fmt(v.winInfo.pot+v.winInfo.bonus):"")+'</b>'+(v.winInfo?' bằng '+esc(v.winInfo.handName):'')+potExtra+'<br>Ván tiếp theo bắt đầu sau <span id="nhCount">5</span> giây</div>' + sideRes + showBtns);
+        if(showBtns && barChanged){
           $("abShow").addEventListener("click", doShowCards);
           $("abHide").addEventListener("click", doHideCards);
         }
       }
     } else if(v.phase==="bet"){
       var tp=v.players[v.turn];
-      bar.innerHTML = stats + '<div class="ab-wait">⏳ Đang chờ <b>'+esc(tp?tp.name:"")+'</b> hành động…</div>';
-    } else bar.innerHTML = stats + '<div class="ab-wait">Đang chia bài…</div>';
+      setBarHTML(bar, stats + '<div class="ab-wait">⏳ Đang chờ <b>'+esc(tp?tp.name:"")+'</b> hành động…</div>');
+    } else setBarHTML(bar, stats + '<div class="ab-wait">Đang chia bài…</div>');
     return;
   }
   var need = Math.max(0, v.currentBet - me.bet);
@@ -2740,8 +2755,8 @@ function renderActions(v){
   if(turnKey!==abCollapseKey){ abCollapseKey=turnKey; abCollapsed=false; }
   if(abCollapsed){
     $("raisePanel").classList.add("hidden");
-    bar.innerHTML = stats + '<button id="abPill">🔥 Tới lượt bạn — bấm để thao tác<span class="ab-pill-tsec"></span></button>';
-    $("abPill").addEventListener("click", function(){ abCollapsed=false; if(view) renderActions(view); });
+    if(setBarHTML(bar, stats + '<button id="abPill">🔥 Tới lượt bạn — bấm để thao tác<span class="ab-pill-tsec"></span></button>'))
+      $("abPill").addEventListener("click", function(){ abCollapsed=false; if(view) renderActions(view); });
     return;
   }
   /* Dòng trạng thái lượt CHỈ giữ phần điểm của người chơi — bỏ mọi câu chú thích/gợi ý hành động
@@ -2760,7 +2775,7 @@ function renderActions(v){
   html += '<div class="ab-row">'+ leftSlot +
     '<button class="ab-btn fold" id="abFold">BỎ BÀI</button>'+
     '<button class="ab-btn raise" id="abRaise">TĂNG CƯỢC</button></div>';
-  bar.innerHTML = html;
+  if(!setBarHTML(bar, html)) return;
   $("abCollapse").addEventListener("click", function(){ abCollapsed=true; if(view) renderActions(view); });
   $("abFold").addEventListener("click", function(){ doAction({act:"fold"}); });
   if(need>0) $("abCall").addEventListener("click", function(){ doAction({act:"call"}); });
@@ -2886,10 +2901,14 @@ function rpWire(){
    đồng hồ tự chạy tiếp. Phía giữ ván (local/chủ phòng) áp dụng trực tiếp lên G.pause; khách online
    gửi yêu cầu "pause" lên chủ phòng, chủ phòng kiểm tra đúng ghế/đúng lượt mới áp dụng. */
 var PAUSE_CAP_MS = 60000;
+var _modalEls=null;
 function anyModalOpen(){
-  var ids=["modalRules","modalStrength","modalHistory","modalBankroll","modalLog","modalRoom","modalViewers","modalConfirm","modalMoney","modalSide","modalInstall"];
-  for(var i=0;i<ids.length;i++){ var e=$(ids[i]); if(e && !e.classList.contains("hidden")) return true; }
-  var rpEl=$("raisePanel"); return !!(rpEl && !rpEl.classList.contains("hidden"));
+  if(!_modalEls){
+    var ids=["modalRules","modalStrength","modalHistory","modalBankroll","modalLog","modalRoom","modalViewers","modalConfirm","modalMoney","modalSide","modalInstall","raisePanel"];
+    _modalEls=ids.map(function(id){ return $(id); }).filter(Boolean);
+  }
+  for(var i=0;i<_modalEls.length;i++){ if(!_modalEls[i].classList.contains("hidden")) return true; }
+  return false;
 }
 function hostSetPause(on, idx){
   if(!G || G.phase!=="bet" || G.turn<0) return;
@@ -2909,7 +2928,7 @@ function hostSetPause(on, idx){
 var _guestPauseSent=false;
 
 /* ---------- Đồng hồ lượt đi: vòng quanh avatar + tích tắc + hết giờ tự Bỏ bài ---------- */
-var TRING_C = 207.35, _tickKey="", _tickSec=-1;
+var TRING_C = 207.35, _tickKey="", _tickSec=-1, _tickElsKey="", _tickFg=null, _tickTs=null, _tickPillTs=null, _tickShownSec=-1;
 function tickTimer(){
   /* (a) Phía giữ ván: đóng băng deadline khi đang tạm dừng; hết trần 60s thì tự chạy tiếp */
   if(G && (net.mode==="local" || net.role==="host") && G.pause && G.pause.active){
@@ -2929,15 +2948,23 @@ function tickTimer(){
       if(net.hostConn && net.hostConn.open){ try{ net.hostConn.send({t:"pause", on:wantPause}); }catch(e){} }
     }
   }
-  if(view && view.phase==="bet" && view.turn>=0 && (view.turnDeadline || view.paused)){
+  if(view && view.phase==="bet" && view.turn>=0 && (view.turnDeadline || view.paused) && !document.hidden){
     var remain = view.paused ? (view.pauseRemain||0) : Math.max(0, view.turnDeadline - Date.now());
     var frac = Math.min(1, remain / ((view.turnTime||30)*1000));
-    var fg = document.querySelector(".seat.turn .tring-fg");
-    if(fg){ fg.style.strokeDashoffset = String(TRING_C*(1-frac)); fg.classList.toggle("low", remain<=5000); }
-    var ts = document.querySelector(".seat.turn .tsec");
-    if(ts){ ts.textContent = String(Math.ceil(remain/1000)); ts.classList.toggle("low", remain<=5000); }
-    var pillTs = document.querySelector("#abPill .ab-pill-tsec");
-    if(pillTs){ pillTs.textContent = "⏱ "+String(Math.ceil(remain/1000))+"s"; pillTs.classList.toggle("low", remain<=5000); }
+    var elsKey = view.handNo+"-"+view.turn;
+    if(elsKey!==_tickElsKey || !_tickFg || !_tickFg.isConnected){
+      _tickElsKey=elsKey; _tickShownSec=-1;
+      _tickFg = document.querySelector(".seat.turn .tring-fg");
+      _tickTs = document.querySelector(".seat.turn .tsec");
+      _tickPillTs = document.querySelector("#abPill .ab-pill-tsec");
+    }
+    if(_tickFg){ _tickFg.style.strokeDashoffset = String(TRING_C*(1-frac)); _tickFg.classList.toggle("low", remain<=5000); }
+    var shownSec = Math.ceil(remain/1000);
+    if(shownSec!==_tickShownSec){
+      _tickShownSec=shownSec;
+      if(_tickTs){ _tickTs.textContent = String(shownSec); _tickTs.classList.toggle("low", remain<=5000); }
+      if(_tickPillTs){ _tickPillTs.textContent = "⏱ "+String(shownSec)+"s"; _tickPillTs.classList.toggle("low", remain<=5000); }
+    }
     // tích tắc cảnh báo khi còn <= 5 giây
     var key = view.handNo+"-"+view.turn;
     if(key!==_tickKey){ _tickKey=key; _tickSec=-1; }
@@ -2948,10 +2975,13 @@ function tickTimer(){
     }
   }
   // đếm ngược 5 giây sang ván mới trên dải thông báo (không popup, không chặn thao tác)
-  var nhc = document.getElementById("nhCount");
-  if(nhc && view && view.phase==="handEnd" && !view.finished){
-    var left = 5 - Math.floor((Date.now()-nhStartAt)/1000);
-    nhc.textContent = left>0 ? String(left) : "…";
+  if(view && view.phase==="handEnd" && !view.finished && !document.hidden){
+    var nhc = document.getElementById("nhCount");
+    if(nhc){
+      var left = 5 - Math.floor((Date.now()-nhStartAt)/1000);
+      var leftTxt = left>0 ? String(left) : "…";
+      if(nhc.textContent!==leftTxt) nhc.textContent = leftTxt;
+    }
   }
   // phía giữ ván (chơi local / chủ phòng online): hết giờ -> tự Bỏ bài thay người chơi
   if(G && (net.mode==="local" || net.role==="host") && G.phase==="bet" && G.turn>=0 && G.turnDeadline && Date.now()>G.turnDeadline){
@@ -2963,7 +2993,7 @@ function tickTimer(){
     }
   }
 }
-setInterval(tickTimer, 200);
+setInterval(tickTimer, 250);
 
 /* ---------- Animation chia bài đầu mỗi ván ---------- */
 var uiDealing=false, dealTimerIds=[], dealFast=false;
@@ -3025,7 +3055,7 @@ function runDealAnimation(v, done){
         { transform:"translate(-50%,-50%) translate(0px,0px) scale(1)", opacity:1 },
         { transform:"translate(-50%,-50%) translate("+(cdx*0.55)+"px,"+(cdy*0.55-clift)+"px) scale(.92)", opacity:1, offset:.6 },
         { transform:"translate(-50%,-50%) translate("+cdx+"px,"+cdy+"px) scale(.55)", opacity:.9 }
-      ], { duration:470, delay: oi*110, easing:"cubic-bezier(.3,.7,.4,1)", fill:"backwards" });
+      ], { duration:380, delay: oi*70, easing:"cubic-bezier(.3,.7,.4,1)", fill:"backwards" });
     } else {
       coin.style.transform = "translate(-50%,-50%) translate("+cdx+"px,"+cdy+"px)";
     }
@@ -3034,13 +3064,13 @@ function runDealAnimation(v, done){
       if(finished) return;
       uiPotHold = Math.max(0, uiPotHold - v.ante);
       var pp2 = $("potPill"); if(pp2) pp2.textContent = fmt(Math.max(0, v.pot - uiPotHold));
-      sndDealLand();
+      if(oi===order.length-1) sndDealLand();
     };
-    if(can) can.onfinish = coinDone; else dealTimerIds.push(setTimeout(coinDone, 470 + oi*110));
+    if(can) can.onfinish = coinDone; else dealTimerIds.push(setTimeout(coinDone, 380 + oi*70));
   });
   var total=order.length*3, idx=0;
-  /* nhịp chia đều: bàn 8 người (24 lá) toàn bộ quy trình khép trong ~4 giây */
-  var per=Math.max(80, Math.min(150, Math.floor(2600/Math.max(1,total))));
+  /* nhịp chia đều, gọn: bàn 8 người (24 lá) toàn bộ quy trình khép trong ~2,5 giây */
+  var per=Math.max(55, Math.min(110, Math.floor(1700/Math.max(1,total))));
   var heroEls={}, finished=false, landed=0;
   function cleanup(){
     if(finished) return; finished=true;
@@ -3065,12 +3095,12 @@ function runDealAnimation(v, done){
   function flipHero(){
     if(finished) return;
     var meP=v.players[myIdx];
-    if(!(meP && meP.inHand && heroEls[0])){ dealTimerIds.push(setTimeout(cleanup, dealFast?50:200)); return; }
+    if(!(meP && meP.inHand && heroEls[0])){ dealTimerIds.push(setTimeout(cleanup, dealFast?40:140)); return; }
     var ri=0;
     /* Hồi hộp: chờ một nhịp sau khi 3 lá đáp xuống rồi mới lật CHẬM từng lá một, lá nhấc lên + phát sáng */
     dealTimerIds.push(setTimeout(function flipNext(){
       if(finished) return;
-      if(ri>=3){ dealTimerIds.push(setTimeout(cleanup, dealFast?40:260)); return; }
+      if(ri>=3){ dealTimerIds.push(setTimeout(cleanup, dealFast?30:170)); return; }
       var el=heroEls[ri], card=meP.cards[ri];
       if(el && card && card.r!==undefined){
         var cur=el._restT||"translate(-50%,-50%)";
@@ -3078,7 +3108,7 @@ function runDealAnimation(v, done){
         var a1=el.animate([
           { transform:cur+" translateY(0px) scale(1) rotateY(0deg)" },
           { transform:cur+" translateY(-14px) scale(1.07) rotateY(90deg)" }
-        ], { duration:dealFast?70:190, easing:"ease-in", fill:"forwards" });
+        ], { duration:dealFast?60:150, easing:"ease-in", fill:"forwards" });
         var swap=function(){
           if(finished) return;
           el.className="card big hero-fly flip-glow"+(isRed(card.s)?" red":"");
@@ -3087,14 +3117,14 @@ function runDealAnimation(v, done){
             { transform:cur+" translateY(-14px) scale(1.07) rotateY(90deg)" },
             { transform:cur+" translateY(-6px) scale(1.04) rotateY(0deg)", offset:.7 },
             { transform:cur+" translateY(0px) scale(1) rotateY(0deg)" }
-          ], { duration:dealFast?90:260, easing:"ease-out", fill:"forwards" });
+          ], { duration:dealFast?70:200, easing:"ease-out", fill:"forwards" });
           sndDealLand();
         };
         if(a1 && a1.finished) a1.finished.then(swap); else swap();
       }
       ri++;
-      dealTimerIds.push(setTimeout(flipNext, dealFast?60:380));
-    }, dealFast?40:340));
+      dealTimerIds.push(setTimeout(flipNext, dealFast?50:280));
+    }, dealFast?30:220));
   }
   function step(){
     if(finished) return;
@@ -3122,7 +3152,7 @@ function runDealAnimation(v, done){
     var lift=Math.min(48, Math.max(14, Math.hypot(ddx,ddy)*0.16)); // vòng cung nhẹ theo khoảng cách bay
     var restT="translate(-50%,-50%) translate("+ddx+"px,"+ddy+"px) rotate("+rot+"deg)";
     el._restT=restT;
-    sndDealWhoosh();
+    if(isHero || round===0) sndDealWhoosh();
     var an=null;
     if(el.animate){
       an=el.animate([
@@ -3130,12 +3160,12 @@ function runDealAnimation(v, done){
         { transform:"translate(-50%,-50%) translate("+(ddx*0.55)+"px,"+(ddy*0.55-lift)+"px) rotate("+(rot*0.6)+"deg) scale(1.03)", opacity:1, offset:.58 },
         { transform:"translate(-50%,-50%) translate("+ddx+"px,"+(ddy+3)+"px) rotate("+rot+"deg) scale(1)", opacity:1, offset:.87 },
         { transform:restT, opacity:1 }
-      ], { duration:430, easing:"cubic-bezier(.25,.7,.3,1)", fill:"forwards" });
+      ], { duration:340, easing:"cubic-bezier(.25,.7,.3,1)", fill:"forwards" });
       if(dealFast && an){ try{ an.playbackRate=3.4; }catch(e){} }
     } else { el.style.transform=restT; }
     var landedOne=function(){
       if(finished) return;
-      sndDealLand();
+      if(isHero) sndDealLand();
       if(isHero) heroEls[round]=el;
       landed++;
       if(landed>=total) flipHero();
@@ -3144,7 +3174,7 @@ function runDealAnimation(v, done){
     idx++;
     dealTimerIds.push(setTimeout(step, dealFast?26:per));
   }
-  dealTimerIds.push(setTimeout(step, 240));
+  dealTimerIds.push(setTimeout(step, 140));
 }
 
 /* ---------- Bảng sức mạnh các bộ bài (nút ?) ---------- */
@@ -3375,7 +3405,7 @@ function driveBots(){
   if(!G || G.phase!=="bet") return;
   var p = G.players[G.turn];
   if(!p || p.bot===0) return; // tới lượt người (local hoặc khách online) -> chờ
-  var think = p.bot>=4 ? 1300+Math.random()*700 : 800+Math.random()*600;
+  var think = p.bot>=4 ? 900+Math.random()*500 : 550+Math.random()*400;
   later(function(){
     if(!G || G.phase!=="bet" || G.turn!==p.idx) return;
     var dec;
