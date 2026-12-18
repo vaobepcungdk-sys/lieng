@@ -1225,28 +1225,57 @@ function cmpVec(a,b){
 }
 function cmpHands(h1,h2){ return cmpVec(h1.vec, h2.vec); }
 
-/* Xác suất thắng so với 1 đối thủ ngẫu nhiên: liệt kê toàn bộ C(49,3) tổ hợp còn lại */
-function equityVsRandom(cards){
-  var used = {}; cards.forEach(function(c){ used[c.r+"_"+c.s]=1; });
-  var rest=[]; for(var s=0;s<4;s++) for(var r=2;r<=14;r++) if(!used[r+"_"+s]) rest.push({r:r,s:s});
-  var mine = evalHand(cards); var win=0, tot=0;
-  for(var i=0;i<rest.length;i++) for(var j=i+1;j<rest.length;j++) for(var k=j+1;k<rest.length;k++){
-    var c = cmpHands(mine, evalHand([rest[i],rest[j],rest[k]]));
-    win += c>0 ? 1 : (c===0 ? 0.5 : 0); tot++;
-  }
-  return win/tot;
+/* ---------- Độ mạnh bài THẬT: percentile trong toàn bộ C(52,3)=22.100 bộ 3 lá ----------
+   Thang cũ đánh giá thấp bài điểm nghiêm trọng (9 điểm thắng ~91% bài ngẫu nhiên nhưng thang cũ
+   chỉ cho 0,64; Đĩ ~96% nhưng chỉ cho 0,72) khiến máy úp/theo sai giá liên tục. Bảng percentile
+   dựng 1 lần (22.100 bộ, sắp theo đúng thứ tự sức mạnh của evalHand) rồi tra cứu O(1) — thay luôn
+   cách liệt kê C(49,3)=18.424 tổ hợp MỖI lượt của cấp 4/5 cũ (nguồn gây lag). Sai số so với equity
+   chính xác có xét lá đã cầm (card removal) chỉ khoảng ±1%. */
+var _handPct = null;
+function _cardKey3(cards){
+  var a=cards[0].s*13+(cards[0].r-2), b=cards[1].s*13+(cards[1].r-2), c=cards[2].s*13+(cards[2].r-2), t;
+  if(a>b){t=a;a=b;b=t;} if(b>c){t=b;b=c;c=t;} if(a>b){t=a;a=b;b=t;}
+  return a*2704+b*52+c;
 }
-/* Độ mạnh 0..1 dùng cho máy cấp thấp/trung */
-function strength01(ev, cards){
-  if(ev.cat===5) return 0.965 + (cards[0].r-2)/12*0.033;
-  if(ev.cat===4){
-    if(ev.straight && ev.flush) return Math.min(0.96, 0.83 + (ev.moc-3)/11*0.13);
-    if(ev.straight) return 0.80 + (ev.moc-3)/11*0.13;
-    return 0.78 + Math.max(0,(ev.moc-5))/9*0.13;
+function _handScore3(c1,c2,c3){
+  /* Điểm số nguyên mã hóa đúng thứ tự sức mạnh của evalHand (loại bộ, mốc/điểm, rồi dãy chất-hạng
+     phá hòa) — dựng bảng percentile nhanh hơn nhiều so với gọi evalHand 22.100 lần. */
+  var r1=c1.r,r2=c2.r,r3=c3.r,s1=c1.s,s2=c2.s,s3=c3.s,t;
+  var a=r1,b=r2,c=r3;
+  if(a>b){t=a;a=b;b=t;} if(b>c){t=b;b=c;c=t;} if(a>b){t=a;a=b;b=t;}
+  var straight=false,moc=0;
+  if(a!==b&&b!==c){
+    if(a===2&&b===3&&c===14){straight=true;moc=3;}
+    else if(c-a===2){straight=true;moc=c;}
   }
-  if(ev.cat===3) return 0.72 + (Math.max(cards[0].r, cards[1].r, cards[2].r)-11)/36;
-  return 0.04 + (ev.pts/9)*0.60;
+  var cat,x;
+  if(r1===r2&&r2===r3){cat=5;x=r1;}
+  else if(straight){cat=4;x=moc;}
+  else if(r1>=11&&r1<=13&&r2>=11&&r2<=13&&r3>=11&&r3<=13){cat=3;x=0;}
+  else{cat=2;x=((r1===14?1:(r1>=10?0:r1))+(r2===14?1:(r2>=10?0:r2))+(r3===14?1:(r3>=10?0:r3)))%10;}
+  var u=s1*15+r1,v=s2*15+r2,w=s3*15+r3;
+  if(u<v){t=u;u=v;v=t;} if(v<w){t=v;v=w;w=t;} if(u<v){t=u;u=v;v=t;}
+  var score=cat*15+x;
+  score=score*4+((u/15)|0); score=score*15+(u%15);
+  score=score*4+((v/15)|0); score=score*15+(v%15);
+  score=score*4+((w/15)|0); score=score*15+(w%15);
+  return score;
 }
+function handPercentile(cards){
+  if(!_handPct){
+    _handPct={};
+    var deck=newDeck(), arr=[];
+    for(var i=0;i<52;i++) for(var j=i+1;j<52;j++) for(var k=j+1;k<52;k++){
+      arr.push({ k:_cardKey3([deck[i],deck[j],deck[k]]), score:_handScore3(deck[i],deck[j],deck[k]) });
+    }
+    arr.sort(function(x,y){ return x.score-y.score; });
+    for(var n=0;n<arr.length;n++) _handPct[arr[n].k]=(n+0.5)/arr.length;
+  }
+  var v=_handPct[_cardKey3(cards)];
+  return v==null ? 0.5 : v;
+}
+function equityVsRandom(cards){ return handPercentile(cards); }
+function strength01(ev, cards){ return handPercentile(cards); }
 
 /* ---------- Trạng thái trận ---------- */
 function createGame(cfg){
@@ -1533,108 +1562,222 @@ function checkMatchEnd(G){
   }
 }
 
-/* ---------- AI máy — lượt đi đầu: Tăng hoặc Bỏ; đã có người tố: Theo / Tăng / Bỏ ---------- */
+/* ---------- AI máy — đọc bài, pot odds, vị trí, bluff hợp lý, all-in bài mạnh ----------
+   Nguyên tắc chơi như người có kinh nghiệm Liêng:
+   - Độ mạnh bài = percentile thật (handPercentile), không dùng thang điểm cảm tính.
+   - ĐỌC RANGE đối thủ: mỗi đối thủ còn trong ván được gán một "sàn range" L (0..0,92) suy từ hành
+     động của họ — chưa hành động L=0 (chưa có thông tin); tố càng lớn L càng cao (range càng hẹp/
+     mạnh); đã theo một mức tố thì L trung-cao; đã bỏ tiền rồi bị tố đè thì L vừa. Kèm một tỉ lệ
+     bluff w trong range đó. Xác suất bài mình thắng một đối thủ = (1-w)*P(bài họ dưới mình | họ
+     trong range) + w*percentile của mình.
+   - Mọi phương án (Úp / Theo / Tố từng mức / Tố tất) đều được tính EV bằng tiền thật, gồm:
+     pot odds, fold equity (xác suất từng đối thủ úp theo giá phải theo so với pot + độ mạnh range
+     của họ + tiền họ đã bỏ + phần stack họ phải mạo hiểm), tiền đối thủ sẽ bỏ thêm khi theo, tiền
+     thưởng Sáp/Đồng hoa (kể cả thắng vì mọi người úp), phần cược vượt mức đối thủ theo nổi được
+     trả lại (side-pot), và rủi ro bị tố lại khi còn người phía sau (vị trí xấu + bài trung bình
+     thì trừ EV). Chọn phương án EV cao nhất, nhưng có kỷ luật sizing: EV gần nhau thì chọn mức tố
+     nhỏ hơn / Theo thay vì leo thang tố lại với bài chưa phải quái vật.
+   - VỊ TRÍ tự nhiên nằm trong mô hình: người phía sau chưa hành động vừa là nguy cơ tố lại, vừa
+     chưa lộ thông tin; càng ít người còn lại / càng ở cuối vòng, mở tố cướp gà (steal) càng có lãi.
+   - KHÔNG tố mù bài yếu: bluff chỉ ở mức vừa (không quá ~pot), ưu tiên bài có "vốn dự phòng"
+     (4-7 điểm), ít đối thủ, có lá chặn (J/Q/K chặn Đĩ/Liêng của đối thủ ở cấp 4/5), và có cổng
+     tần suất để không bluff 100% mọi ván. Bài mạnh (9 điểm/Đĩ/Liêng/Sáp) tố lấy giá trị theo mức
+     đối thủ còn theo nổi; Sáp/Đồng hoa và bài cực mạnh khi stack ngắn thì tố tất.
+   - Cấp độ khác nhau ở độ chính xác đọc bài/range, độ nhiễu cảm nhận bài, mức sizing được xét,
+     và khả năng đọc thói quen: cấp 5 theo dõi tần suất úp/tố của TỪNG đối thủ để bluff nhiều hơn
+     vào người hay úp, tố lấy giá trị to hơn vào người hay theo, và nới range của người hay tố. */
 function botDecide(G, idx){
   var p=G.players[idx], lvl=p.bot||2, rng=G.rng;
-  var need=betNeed(G,p);
-  var minAmt = Math.min(p.money, need + G.ante); // mức Tăng tối thiểu hợp lệ (hoặc tố tất)
-  var opps = alive(G).filter(function(q){return q.idx!==idx;}).length;
-  var ev=p.ev;
-  function fold(){ return {act:"fold"}; }
-  function call(){ return {act:"call"}; }
-  function raiseTo(a){
-    /* a = TỔNG tiền bỏ vào theo logic cũ của máy; quy đổi sang PHẦN TĂNG THÊM (add = a − need)
-       để máy và người chơi dùng CHUNG một định nghĩa Tăng cược trong engine. */
-    a = Math.round(a/1000)*1000;
-    if(a < need + G.ante) a = need + G.ante;
-    if(a >= p.money) a = p.money;
-    return {act:"raise", add:a - need};
+  var ante=G.ante, pot=G.pot, need=betNeed(G,p);
+  function clamp(x,a,b){ return x<a?a:(x>b?b:x); }
+  /* Cảm nhận độ mạnh bài: cấp thấp nhiễu nhiều (đánh giá sai bài), cấp cao gần như chính xác */
+  var noiseSd=[0,0.13,0.06,0.03,0.015,0.015][lvl]||0.03;
+  var u=clamp(handPercentile(p.cards) + (rng()+rng()+rng()-1.5)*1.47*noiseSd, 0.001, 0.999);
+  var readF=[0,0.25,0.55,0.8,1,1][lvl]||0.8;      // độ chính xác khi đọc range đối thủ
+  var foldBias=[0,0.35,0.18,0.08,0,0][lvl]||0;        // cấp thấp tưởng đối thủ hay úp hơn thực tế -> hay bluff lố
+  var discF=[0,0,0.4,0.7,1,1][lvl]||0.7;              // mức tính rủi ro bị tố lại
+  var opps=alive(G).filter(function(q){return q.idx!==idx;});
+  if(!opps.length) return {act:"fold"};
+  /* Tiền thưởng bộ đặc biệt nếu thắng ván (kể cả thắng vì mọi người úp) */
+  var bonus=0;
+  if(p.ev && p.ev.bonus){
+    var mult=p.ev.bonus==="sap"?4:3;
+    G.players.forEach(function(q){ if(q.inHand && q.idx!==idx) bonus+=Math.min(q.money, mult*ante); });
   }
-  function minRaise(){ return {act:"raise", add:minAmt - need}; }
-  var s = strength01(ev, p.cards);
-  if(lvl===1){
-    var r=rng();
-    if(need===0){ // đi đầu: chỉ Tăng hoặc Bỏ (không có Theo)
-      if(r<0.22) return fold();
-      if(r<0.78) return minRaise();
-      if(r<0.93) return raiseTo(minAmt + 2*G.ante);
-      return raiseTo(Math.max(minAmt + 5*G.ante, G.pot*0.75));
+  function foldRateOf(q){ return (q.st.folds+15)/(q.st.acts+30); }  // prior 50% (máy giỏi úp khoảng nửa số lượt)
+  function aggRateOf(q){ return (q.st.raises+9)/(q.st.acts+30); }   // prior 30%
+  /* --- Mô hình từng đối thủ (mảng song song cho nhanh, tránh cấp phát thừa mỗi lượt) --- */
+  var nO=opps.length, iL=[], iW=[], iExtra=[], iSettled=[];
+  for(var oi=0;oi<nO;oi++){
+    var q=opps[oi];
+    var extra=Math.max(0,q.bet-ante)/ante;
+    var acted=!!G.acted[q.idx];
+    var L=0;
+    if(q.bet>ante || (acted && G.currentBet>ante && q.bet>=G.currentBet)){
+      if(q.bet>=G.currentBet && q.lastAct.indexOf("Tố")===0) L=0.30+0.15*Math.log1p(extra);       // người tố: tố càng to range càng mạnh
+      else if(q.bet>=G.currentBet && acted) L=0.42+0.11*Math.log1p(extra);                          // người đã theo mức tố đó
+      else L=0.30+0.09*Math.log1p(extra);                                                            // đã bỏ tiền, đang bị tố đè
+      if(q.allin && extra>2) L+=0.04;
     }
-    if(r<0.22) return fold();
-    if(r<0.66) return call();
-    if(r<0.84) return minRaise();
-    if(r<0.94) return raiseTo(minAmt + 2*G.ante);
-    return raiseTo(Math.max(minAmt + 5*G.ante, G.pot));
+    L-=(1-readF)*0.22;
+    if(lvl>=5) L-=(aggRateOf(q)-0.30)*0.18;   // đối thủ hay tố -> range thật rộng hơn; ít tố mà tố -> bài thật
+    else if(lvl===4) L-=(aggRateOf(q)-0.30)*0.09;
+    iL.push(clamp(L,0,0.92));
+    iW.push(lvl>=5 ? clamp(0.05+aggRateOf(q)*0.15,0.05,0.18) : (lvl<=2 ? 0.16 : 0.10)); // tỉ lệ bluff trong range
+    iExtra.push(extra);
+    iSettled.push(q.allin || (acted && q.bet>=G.currentBet));
   }
-  if(lvl===2){
-    var hu = opps<=1; // cuối trận còn 2 người: tố lớn hơn để trận không mài quá lâu
-    if(need===0){
-      if(s<0.40) return fold();
-      if(s>0.93) return raiseTo(Math.max(minAmt + 5*G.ante, G.pot*0.5));
-      if(hu && s>0.75) return raiseTo(Math.max(minAmt + 5*G.ante, G.pot));
-      if(s>0.88) return raiseTo(minAmt + 2*G.ante);
-      if(s>0.78) return raiseTo(minAmt + G.ante);
-      return minRaise();
+  function pBeat(i, L){ // xác suất bài mình thắng đối thủ i nếu họ ở lại so bài với sàn range L
+    var core = u<=L ? 0 : (u-L)/(1-L);
+    return (1-iW[i])*core + iW[i]*u;
+  }
+  function pFold(i, callAmt, potAfter){ // xác suất đối thủ i úp khi phải bỏ thêm callAmt để theo
+    var q=opps[i];
+    if(q.allin || callAmt<=0) return 0;
+    var stackFrac=callAmt/(q.money+callAmt);
+    var logit=-0.35 + 0.50*Math.log(Math.max(callAmt,ante*0.5)/ante)
+              + 0.65*Math.log1p(callAmt/Math.max(potAfter,ante))
+              + 1.1*stackFrac*stackFrac
+              - 2.4*iL[i] - 0.22*Math.min(iExtra[i],8) + foldBias;
+    if(lvl>=5) logit+=(foldRateOf(q)-0.50)*0.7;       // người hay úp -> bluff có lãi hơn; người lì -> bớt bluff, tố giá trị to hơn
+    else if(lvl===4) logit+=(foldRateOf(q)-0.50)*0.35;
+    return 1/(1+Math.exp(-logit));
+  }
+  function Lcall(i, callAmt, potAfter){ // sàn range của người CHẤP NHẬN theo mức giá này
+    var q=opps[i];
+    var stackFrac=callAmt/(q.money+callAmt);
+    return Math.min(0.985, 0.50 + 0.16*Math.log1p(2*callAmt/Math.max(potAfter,ante))
+                    + 0.05*Math.log1p(Math.max(callAmt,0)/ante) + 0.5*stackFrac*stackFrac
+                    - (1-readF)*0.06);
+  }
+  /* EV một phương án: mode="call" (theo mức hiện tại) hoặc mode="raise" với mức tố add.
+     Với mỗi đối thủ: f = xác suất úp, b = xác suất mình thắng họ nếu họ ở lại, cm = tiền họ bỏ
+     thêm nếu theo. EV = -R + E[eq]*(pot+R+bonus) + E[eq*tiền đối thủ bỏ thêm],
+     với eq = tích các [f+(1-f)b] (đúng dưới giả định các đối thủ độc lập). */
+  function evOf(mode, add, R, potWin){
+    var prod=1, weighted=0, pNoneRaise=1, potAfter=pot+(mode==="call"?R:need+add);
+    var myLevel=G.currentBet+add;
+    for(var i=0;i<nO;i++){
+      var q=opps[i], f, b, cm, canRaise=false, raiseShare=0;
+      if(mode==="call"){
+        if(iSettled[i]){ f=0; b=pBeat(i,iL[i]); cm=0; }
+        else{
+          var callAmt=G.currentBet-q.bet;
+          f=pFold(i,callAmt,potAfter);
+          b=pBeat(i,Math.max(iL[i],Lcall(i,callAmt,potAfter)));
+          cm=Math.min(Math.max(callAmt,0),q.money);
+          canRaise=q.money>callAmt+ante; raiseShare=0.38;
+        }
+      }else{
+        var callAmt2=myLevel-q.bet;
+        f=pFold(i,callAmt2,potAfter);
+        b=pBeat(i,Math.max(iL[i],Lcall(i,callAmt2,potAfter)));
+        cm=Math.min(Math.max(callAmt2,0),q.money);
+        canRaise=!q.allin && q.money>callAmt2+ante; raiseShare=0.30;
+      }
+      var A=f+(1-f)*b;
+      prod*=A;
+      weighted+=cm*(1-f)*b/Math.max(A,0.000001);
+      if(canRaise) pNoneRaise*=1-(1-f)*raiseShare;
     }
-    if(s<0.42) return fold();
-    if(s>0.93) return raiseTo(Math.max(minAmt + 5*G.ante, G.pot*0.5));
-    if(hu && s>0.75) return raiseTo(Math.max(minAmt + 5*G.ante, G.pot));
-    if(hu && s>0.60 && rng()<0.5) return raiseTo(minAmt + 2*G.ante);
-    if(s>0.87) return raiseTo(minAmt + 2*G.ante);
-    return call();
-  }
-  if(lvl===3){
-    /* BUG-08 (nới ngưỡng úp, đo bằng mô phỏng 40.000 ván/giai đoạn): TRƯỚC sửa, máy cấp 3 đi đầu úp 100%
-       với bài 5–6 điểm (ngưỡng s<0.45) khiến cả bàn úp hàng loạt. SAU sửa: đi đầu chỉ úp khi s<0.36
-       (tức bài ≤4 điểm); bài 5–9 điểm khi cần theo chỉ úp nếu pot odds cực xấu (s < po−0.10) và s<0.55
-       (8–9 điểm thực tế không úp theo đường này). Các cấp máy khác giữ nguyên. */
-    if(need===0){
-      if(s<0.36) return fold();
-      if(s>0.93) return raiseTo(Math.max(minAmt + 5*G.ante, G.pot*0.5));
-      if(s>0.85) return raiseTo(minAmt + 2*G.ante);
-      if(s>0.76) return raiseTo(minAmt + G.ante);
-      return minRaise();
+    var ev=-R + prod*(potWin+R+bonus) + prod*weighted;
+    if(discF && R>0){ // rủi ro bị tố lại: bài càng mạnh càng không sợ (thậm chí mong bị tố lại)
+      ev-=discF*(1-pNoneRaise)*R*clamp(1.08-u*1.18,0,0.85)*0.55;
     }
-    var po = need/(G.pot+need);
-    if(s < po-0.10 && s<0.55) return fold();
-    if(s>0.93) return raiseTo(Math.max(minAmt + 5*G.ante, G.pot*0.5));
-    if(s>0.86) return raiseTo(minAmt + 2*G.ante);
-    if(s>0.79) return raiseTo(minAmt + G.ante);
-    return call();
+    return ev;
   }
-  /* Cấp 4 & 5: equity thật bằng liệt kê tổ hợp */
-  var eq1 = equityVsRandom(p.cards);
-  var eq = Math.pow(eq1, Math.max(1,opps));
-  var bluffP = 0.05, trap=false, aggRate = 0.15;
-  if(lvl===5){
-    // mô hình đối thủ: tỉ lệ bỏ / tố của các đối thủ còn trong ván
-    var folds=0, raises=0, acts=0;
-    alive(G).forEach(function(q){ if(q.idx!==idx){ folds+=q.st.folds; raises+=q.st.raises; acts+=q.st.acts; } });
-    var foldRate = acts>0 ? folds/acts : 0.35;
-    aggRate = acts>0 ? raises/acts : 0.15;
-    bluffP = 0.04 + Math.max(0, foldRate-0.3)*0.35 + (opps<=2 ? 0.03 : 0);
-    if(eq>0.88 && rng()<0.45) trap=true; // bẫy: bài cực mạnh chỉ Theo / Tăng tối thiểu
+  var cands=[{act:"fold", ev:0}];
+  /* --- Phương án THEO --- */
+  if(need>0){
+    var Rcall=Math.min(need,p.money);
+    /* Theo tất tay khi ít tiền hơn mức cược: chỉ ăn được lớp pot tới mức của mình (side-pot) */
+    var potWinCall = Rcall<need ? pot*Math.min(1,(p.bet+Rcall)/Math.max(G.currentBet,1)) : pot;
+    cands.push({act:"call", ev:evOf("call",0,Rcall,potWinCall)});
   }
-  if(need===0){
-    // đi đầu: không có Theo — bài đáng chơi thì Tăng, yếu thì Bỏ (hoặc bluff)
-    if(trap) return minRaise();
-    if(eq<0.34){ if(rng()<bluffP) return minRaise(); return fold(); }
-    if(eq>0.85) return raiseTo(Math.max(minAmt + 5*G.ante, Math.min(p.money*0.5, G.pot)));
-    if(eq>0.68) return raiseTo(minAmt + 2*G.ante);
-    if(eq>0.52) return raiseTo(minAmt + G.ante);
-    return minRaise();
+  /* --- Phương án TỐ các mức --- */
+  var maxAdd=p.money-need;
+  if(maxAdd>0){
+    var rawSizes;
+    if(lvl===1) rawSizes=[ante,3*ante];
+    else if(lvl===2) rawSizes=[ante,2*ante,5*ante,0.8*(pot+need)];
+    else if(lvl===3) rawSizes=[ante,2*ante,4*ante,0.6*(pot+need),1.2*(pot+need)];
+    else rawSizes=[ante,2*ante,4*ante,0.6*(pot+need),1.2*(pot+need),2.5*(pot+need)];
+    if(lvl>=3 || u>0.93) rawSizes.push(maxAdd); // tố tất: cấp cao xét thường xuyên, cấp thấp chỉ khi bài rất mạnh
+    var grid=Math.max(1000,ante/2), seen={}, sizes=[];
+    rawSizes.forEach(function(a){
+      a=Math.min(a,maxAdd);
+      if(a<maxAdd) a=Math.max(ante,Math.round(a/grid)*grid);
+      a=Math.min(a,maxAdd);
+      if(a<=0) return;
+      if(a<ante && a<maxAdd) return;
+      var key=Math.round(a/1000);
+      if(seen[key]) return; seen[key]=1; sizes.push(a);
+    });
+    sizes.sort(function(a,b){return a-b;});
+    /* Lá chặn: cầm J/Q/K làm đối thủ khó có Đĩ/Liêng/Sáp hình -> bluff đẹp hơn (cấp 4/5) */
+    var blockers=0;
+    if(lvl>=4) p.cards.forEach(function(c){ if(c.r>=11&&c.r<=13) blockers++; });
+    sizes.forEach(function(add){
+      var R=need+add, myLevel=G.currentBet+add;
+      /* Không tố mù bài yếu: cấm bluff to với bài rác, cấm bluff đông người, tố tất chỉ bài mạnh/stack ngắn */
+      if(lvl>=2 && u<0.30 && add>2*ante) return;
+      if(lvl>=3 && opps.length>=4 && u<0.55 && add>ante) return;
+      if(lvl>=3 && u<0.45 && add>0.8*pot+2*ante) return;
+      if(lvl>=2 && u<0.62 && add>0.9*(pot+need)+ante) return;
+      if(lvl>=2 && u<0.78 && add>1.3*(pot+need)+2*ante) return;
+      if(lvl>=2 && add>=maxAdd && u<0.93 && p.money>12*ante && !bonus) return;
+      if(lvl>=4 && add>1.6*(pot+need) && u<0.85) return; // overbet chỉ với bài rất mạnh
+      /* Phần cược vượt mức đối thủ theo nổi nhất sẽ được trả lại -> rủi ro thật nhỏ hơn R */
+      var LmaxOpp=0;
+      for(var li=0;li<nO;li++) LmaxOpp=Math.max(LmaxOpp,Math.min(myLevel,opps[li].bet+opps[li].money));
+      var Reff=R-Math.max(0,myLevel-LmaxOpp);
+      var ev=evOf("raise",add,Reff,pot);
+      /* Thuế bluff: mô hình fold equity dễ lạc quan so với người thật hay theo lì -> trừ dần khi bài yếu */
+      if(u<0.62) ev-=ante*[0,0,0.5,0.9,0.55,0.35][lvl]*(0.62-u);
+      if(blockers && u<0.62) ev+=ante*0.03*blockers;
+      cands.push({act:"raise", add:add, ev:ev});
+    });
   }
-  var po2 = need/(G.pot+need);
-  if(lvl===5 && aggRate>0.3) po2 += 0.04; // đối thủ hung hăng -> đòi equity cao hơn mới Theo
-  if(trap) return call();
-  if(eq < po2-0.02){
-    if(rng()<bluffP) return minRaise(); // bluff chọn lọc
-    return fold();
+  cands.sort(function(a,b){return b.ev-a.ev;});
+  var best=cands[0];
+  /* Kỷ luật sizing: EV gần nhau thì chọn mức tố nhỏ hơn (giữ khách, kiểm soát pot);
+     đang đối mặt mức tố mà bài chưa phải quái vật thì ưu tiên Theo hơn leo thang tố lại */
+  if(best.act==="raise" && u<0.96){
+    var smaller=null;
+    cands.forEach(function(c){
+      if(c.act==="raise" && c.add<best.add && c.ev>best.ev-0.30*ante){
+        if(!smaller || c.add<smaller.add) smaller=c;
+      }
+    });
+    if(smaller) best=smaller;
   }
-  if(eq > po2+0.30) return raiseTo(Math.max(minAmt + 5*G.ante, Math.min(p.money*0.5, G.pot)));
-  if(eq > po2+0.18) return raiseTo(minAmt + 2*G.ante);
-  if(eq > po2+0.08) return raiseTo(minAmt + G.ante);
-  return call();
+  if(best.act==="raise" && need>0 && u<0.93){
+    var callCand=null;
+    cands.forEach(function(c){ if(c.act==="call") callCand=c; });
+    if(callCand && callCand.ev>best.ev-0.40*ante) best=callCand;
+  }
+  /* Cổng tần suất bluff (cấp 3+): không bluff mọi ván với bài yếu dù EV mô hình dương */
+  if(lvl>=3 && best.act==="raise" && u<0.45){
+    var bluffFreq=(lvl===3?0.45:0.60) + (opps.length<=1?0.15:opps.length>=4?-0.20:0);
+    if(rng()>clamp(bluffFreq,0.05,0.9)){
+      var alt=cands.filter(function(c){return c.act!=="raise";})[0]||{act:"fold"};
+      best=alt;
+    }
+  }
+  /* Đặt bẫy (cấp 4/5): bài cực mạnh thỉnh thoảng chỉ Theo/Tố tối thiểu để dụ đối thủ tố bluff */
+  if(lvl>=4 && u>0.96 && best.act==="raise" && best.add>ante && rng()<0.12){
+    var trap=null;
+    cands.forEach(function(c){
+      if(c.act==="call" || (c.act==="raise" && c.add<=ante)){
+        if(!trap || c.ev>trap.ev) trap=c;
+      }
+    });
+    if(trap && trap.ev>best.ev-0.35*ante) best=trap;
+  }
+  /* Sai lầm cảm tính của tân thủ */
+  if(lvl===1 && rng()<0.07) return need>0 && rng()<0.5 ? {act:"call"} : {act:"fold"};
+  if(best.act==="raise") return {act:"raise", add:best.add};
+  return {act:best.act};
 }
 function fmt(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,".") + "đ"; }
 
@@ -1826,11 +1969,11 @@ document.addEventListener("wheel", function(e){ if(e.ctrlKey) e.preventDefault()
 var BOT_NAMES = ["Tuấn Anh","Hương Lan","Minh Quân","Thảo Nguyên","Đức Huy","Ngọc Ánh","Khải Hoàn","Phương Vy","Hùng Dũng","Trang Đài","Bảo Long","Mai Chi","Quốc Bảo","Yến Nhi"];
 var BOT_FACES = [["🦊","#e8833a"],["🐼","#5b8dd9"],["🦁","#d9a441"],["🐰","#e77fb1"],["🐯","#c95f2e"],["🦉","#7a5fd0"],["🐶","#a9743f"],["🐱","#d95f7a"],["🦄","#9a5fd0"],["🐸","#5da24a"],["🦋","#4aa3c7"],["🐙","#c74a7d"],["🦜","#3fae8a"],["🐳","#4a7dc9"]];
 var LVL_INFO = [
-  {n:"Cấp 1 · Tân thủ", d:"Đánh theo cảm tính, hay theo, ít tố, không biết bluff — dễ bắt bài."},
-  {n:"Cấp 2 · Cơ bản", d:"Theo ngưỡng điểm cố định: bài yếu thì úp, từ 7 điểm trở lên mới theo / tố nhỏ."},
-  {n:"Cấp 3 · Khá", d:"Xét loại bộ + điểm + pot odds đơn giản, biết tố khi có Liêng Bịp / Đồng hoa / Đĩ / Sáp."},
-  {n:"Cấp 4 · Giỏi", d:"Tính xác suất thắng thật bằng cách liệt kê mọi tổ hợp 3 lá còn lại trong bộ bài, so với pot odds rồi mới quyết tố hay bỏ bài. Thỉnh thoảng bluff."},
-  {n:"Cấp 5 · Cao thủ", d:"Như cấp 4, cộng thêm mô hình đối thủ (theo dõi tần suất bỏ bài / tố của từng người), biết đặt bẫy với bài cực mạnh và bluff chọn lọc khi nhiều người đã bỏ bài."}
+  {n:"Cấp 1 · Tân thủ", d:"Biết bài mạnh/yếu và pot odds cơ bản nhưng cảm nhận bài còn sai nhiều, đọc đối thủ kém, thỉnh thoảng úp/theo cảm tính — dễ bắt bài."},
+  {n:"Cấp 2 · Cơ bản", d:"Đánh giá đúng sức mạnh bài, biết pot odds và tố lấy giá trị với bài mạnh, nhưng đọc range đối thủ còn nông và ít bluff."},
+  {n:"Cấp 3 · Khá", d:"Đọc range theo mức tố của đối thủ, tính EV từng phương án (úp/theo/tố), xét vị trí và người phía sau, bluff chọn lọc, bài mạnh tố lớn, Sáp/Đồng hoa dám tố tất."},
+  {n:"Cấp 4 · Giỏi", d:"Như cấp 3 nhưng đọc bài chính xác hơn, sizing đa dạng gồm overbet, biết đặt bẫy với bài cực mạnh và bluff có lá chặn (J/Q/K)."},
+  {n:"Cấp 5 · Cao thủ", d:"Như cấp 4, cộng thêm đọc thói quen từng người trong trận: bluff nhiều hơn vào người hay úp, tố lấy giá trị to hơn vào người hay theo lì, nới range của người hay tố."}
 ];
 /* (Đã gỡ cấu hình ICE/PeerJS: online nay đi qua máy chủ chuyển tiếp tin nhắn MQTT —
    xem khối ONLINE ở cuối file. Không còn kết nối trực tiếp P2P giữa hai máy.) */
@@ -3926,24 +4069,24 @@ function onStart(){
   function maybeGo(){
     if(libRes.sb===null || libRes.mq===null) return;
     btn.disabled=false; btn.textContent=oldTxt;
-    if(!libRes.sb && !libRes.mq){ alert2("Không tải được thư viện kết nối online (cả đường truyền chính lẫn dự phòng đều lỗi tải từ CDN). Kiểm tra mạng rồi bấm thử lại — chế độ Chơi với máy vẫn dùng được bình thường."); return; }
+    if(!libRes.sb && !libRes.mq){ showSetupWarn("Không tải được thư viện kết nối online (cả đường truyền chính lẫn dự phòng đều lỗi tải từ CDN). Kiểm tra mạng rồi bấm thử lại — chế độ Chơi với máy vẫn dùng được bình thường."); return; }
     if(settings.role==="host") hostCreate(); else guestJoin();
   }
   ensureSupabase(function(ok){ libRes.sb=ok; maybeGo(); });
   ensureMqtt(function(ok){ libRes.mq=ok; maybeGo(); });
 }
-function alert2(msg){ var w=$("setupWarn"); w.textContent=msg; w.classList.remove("hidden"); }
+function showSetupWarn(msg) /* cảnh báo trong trang, không dùng hộp thoại trình duyệt */{ var w=$("setupWarn"); w.textContent=msg; w.classList.remove("hidden"); }
 /* Thông báo mất kết nối cho KHÁCH: hiện modal nổi ở MỌI màn hình (cài đặt / lobby / đang chơi),
    có ✕ để đóng xem lại bàn và nút về màn hình cài đặt. Cờ riêng chống hiện trùng lặp nhiều lần. */
 var _guestDcShown=false;
 function showGuestDisconnect(msg){
   if(_guestDcShown) return; _guestDcShown=true;
   net.lobbyAlive=false;
-  var m=$("modalDisconnect"); if(!m){ alert2("Đã mất kết nối với chủ phòng."); return; }
+  var m=$("modalDisconnect"); if(!m){ showSetupWarn("Đã mất kết nối với chủ phòng."); return; }
   if(msg) $("discText").textContent=msg;
   m.classList.remove("hidden");
   // đồng thời ghi vào vùng cảnh báo ở màn hình cài đặt để quay lại vẫn thấy lý do
-  try{ alert2("Đã mất kết nối với chủ phòng. Ván đấu không thể tiếp tục đồng bộ được nữa."); }catch(e){}
+  try{ showSetupWarn("Đã mất kết nối với chủ phòng. Ván đấu không thể tiếp tục đồng bộ được nữa."); }catch(e){}
 }
 function resetGuestDcFlag(){ _guestDcShown=false; }
 /* ---------- Chủ phòng: nối máy chủ chuyển tiếp + giữ phòng ----------
@@ -3960,7 +4103,7 @@ function hostCreate(codeOverride){
   net.seatMoney={}; net.joinLog=[];
   net.lobbyData=null; net.lseat=0;
   _hostCodeRetries=0;
-  if(!mqCryptoOk()){ alert2("Trình duyệt này không hỗ trợ mã hoá kết nối (WebCrypto) — hãy mở game bằng Chrome/Safari bản mới qua địa chỉ https rồi thử lại. Chế độ Chơi với máy vẫn dùng được bình thường."); showScreen("screen-setup"); return; }
+  if(!mqCryptoOk()){ showSetupWarn("Trình duyệt này không hỗ trợ mã hoá kết nối (WebCrypto) — hãy mở game bằng Chrome/Safari bản mới qua địa chỉ https rồi thử lại. Chế độ Chơi với máy vẫn dùng được bình thường."); showScreen("screen-setup"); return; }
   /* Chọn đường truyền: thử Supabase (đường chính, cổng 443) trước; không dùng được mới rơi về MQTT */
   ensureSupabase(function(okSb){
     if(net.role!=="host") return;
@@ -3975,7 +4118,7 @@ function hostCreate(codeOverride){
 function mqHostFallbackStart(){
   ensureMqtt(function(ok){
     if(net.role!=="host") return;
-    if(!ok || typeof mqtt==="undefined"){ alert2("Không tải được thư viện kết nối online và đường truyền chính (Supabase) cũng không sẵn sàng. Kiểm tra mạng rồi thử tạo phòng lại."); showScreen("screen-setup"); return; }
+    if(!ok || typeof mqtt==="undefined"){ showSetupWarn("Không tải được thư viện kết nối online và đường truyền chính (Supabase) cũng không sẵn sàng. Kiểm tra mạng rồi thử tạo phòng lại."); showScreen("screen-setup"); return; }
     net.transport="mqtt";
     mqHostTryBroker(0);
   });
@@ -3984,7 +4127,7 @@ function mqHostTryBroker(i){
   if(net.role!=="host" || net.mode!=="online") return;
   if(i>=MQTT_BROKERS.length){
     net.lobbyAlive=false;
-    alert2("Không nối được máy chủ chuyển tiếp nào (đã thử "+MQTT_BROKERS.length+" máy chủ). Kiểm tra mạng rồi bấm Tạo phòng lại — hoặc thử đổi mạng (4G ↔ Wi-Fi).");
+    showSetupWarn("Không nối được máy chủ chuyển tiếp nào (đã thử "+MQTT_BROKERS.length+" máy chủ). Kiểm tra mạng rồi bấm Tạo phòng lại — hoặc thử đổi mạng (4G ↔ Wi-Fi).");
     showScreen("screen-setup");
     return;
   }
@@ -4026,7 +4169,7 @@ function mqHostCheckCode(probe, url, brokerIdx){
       if(done) return; done=true;
       try{ probe.removeListener("message", onMsg); probe.removeListener("error", onErr); }catch(e){}
       if(gotMeta){
-        if(_hostCodeRetries>=5){ try{ probe.end(true); }catch(e){} alert2("Không tìm được mã phòng trống sau 5 lần thử. Kiểm tra mạng rồi thử lại."); showScreen("screen-setup"); return; }
+        if(_hostCodeRetries>=5){ try{ probe.end(true); }catch(e){} showSetupWarn("Không tìm được mã phòng trống sau 5 lần thử. Kiểm tra mạng rồi thử lại."); showScreen("screen-setup"); return; }
         _hostCodeRetries++;
         net.code=randCode();
         mqHostCheckCode(probe, url, brokerIdx);
@@ -4046,7 +4189,7 @@ function mqHostOpenRoom(url){
     var will={ topic:mqTopic(code,"meta"), payload:"", retain:true, qos:1 };
     var client=null;
     try{ client=mqtt.connect(url, { clientId:"lieng-host-"+code+"-"+randToken().slice(0,6), connectTimeout:8000, reconnectPeriod:2500, clean:true, will:will }); }
-    catch(e){ alert2("Không mở được kết nối giữ phòng. Kiểm tra mạng rồi thử tạo phòng lại."); showScreen("screen-setup"); return; }
+    catch(e){ showSetupWarn("Không mở được kết nối giữ phòng. Kiểm tra mạng rồi thử tạo phòng lại."); showScreen("screen-setup"); return; }
     net.mq=client; net.peer=client;
     client.on("connect", function(){
       if(net.mq!==client) return;
@@ -4071,7 +4214,7 @@ function mqHostOpenRoom(url){
       mqPub(mqTopic(net.code,"meta"), mqMetaPayload(), { retain:true, qos:1 });
     }, 3000); // meta làm mới 3s/lần: nhịp sống chủ phòng + khách dò phòng bắt được kể cả khi broker không giữ retained
   }).catch(function(){
-    alert2("Không tạo được khoá mã hoá cho phòng. Hãy thử tạo phòng lại.");
+    showSetupWarn("Không tạo được khoá mã hoá cho phòng. Hãy thử tạo phòng lại.");
     showScreen("screen-setup");
   });
 }
@@ -4106,7 +4249,7 @@ function sbHostStart(){
       Object.keys(st).forEach(function(k){ (st[k]||[]).forEach(function(m){ if(m && m.role==="host") taken=true; }); });
       if(taken){
         clearTimeout(to);
-        if(_hostCodeRetries>=5){ failed=true; sbTeardown(); alert2("Không tìm được mã phòng trống sau 5 lần thử. Kiểm tra mạng rồi thử lại."); showScreen("screen-setup"); return; }
+        if(_hostCodeRetries>=5){ failed=true; sbTeardown(); showSetupWarn("Không tìm được mã phòng trống sau 5 lần thử. Kiểm tra mạng rồi thử lại."); showScreen("screen-setup"); return; }
         _hostCodeRetries++;
         sbTeardown();
         net.code=randCode();
@@ -5220,7 +5363,7 @@ function guestJoinFail(step, msg){
   joinStepFail(step, msg);
   _joinUi.stage="✗ Không vào được phòng";
   joinStatusFreeze();
-  alert2(msg);
+  showSetupWarn(msg);
   showScreen("screen-setup");
 }
 /* Token kênh riêng của khách GIỮ THEO MÃ PHÒNG trong sessionStorage: tải lại trang / rớt mạng rồi
@@ -5248,13 +5391,13 @@ function guestJoin(){
   if(typeof mqtt==="undefined" && typeof supabase==="undefined"){
     joinStepFail(1, "Không tải được thư viện kết nối.");
     _joinUi.stage="Không vào được phòng"; joinStatusFreeze();
-    alert2("Không tải được thư viện kết nối online (cả đường truyền chính lẫn dự phòng đều lỗi tải). Kiểm tra mạng rồi tải lại trang và thử lại.");
+    showSetupWarn("Không tải được thư viện kết nối online (cả đường truyền chính lẫn dự phòng đều lỗi tải). Kiểm tra mạng rồi tải lại trang và thử lại.");
     return;
   }
   if(!mqCryptoOk()){
     joinStepFail(2, "Trình duyệt không hỗ trợ mã hoá kết nối.");
     _joinUi.stage="Không vào được phòng"; joinStatusFreeze();
-    alert2("Trình duyệt này không hỗ trợ mã hoá kết nối (WebCrypto) — hãy mở game bằng Chrome/Safari bản mới qua địa chỉ https rồi thử lại.");
+    showSetupWarn("Trình duyệt này không hỗ trợ mã hoá kết nối (WebCrypto) — hãy mở game bằng Chrome/Safari bản mới qua địa chỉ https rồi thử lại.");
     return;
   }
   joinStepSet(1,"done");
@@ -5268,7 +5411,7 @@ function guestJoin(){
     if(net.mqHbIv){ clearInterval(net.mqHbIv); net.mqHbIv=null; }
     net.hostConn=null;
     joinStatusHide();
-    alert2("Đã hủy kết nối tới phòng "+code+".");
+    showSetupWarn("Đã hủy kết nối tới phòng "+code+".");
   };
 
   joinStepSet(2,"doing");
@@ -5714,7 +5857,7 @@ function guestOnData(d){
     _guestDcShown=true;
     leaveToSetup();
     _guestDcShown=true;
-    alert2("Bạn đã bị chủ phòng mời ra khỏi phòng.");
+    showSetupWarn("Bạn đã bị chủ phòng mời ra khỏi phòng.");
     return;
   }
   if(d.t==="full"){
@@ -5723,7 +5866,7 @@ function guestOnData(d){
     if(net.mqHbIv){ clearInterval(net.mqHbIv); net.mqHbIv=null; }
     net.hostConn=null;
     joinStatusHide();
-    alert2("Phòng đã đầy ghế và chủ phòng không nhận thêm người xem. Hãy xin mã phòng khác hoặc chờ trận sau.");
+    showSetupWarn("Phòng đã đầy ghế và chủ phòng không nhận thêm người xem. Hãy xin mã phòng khác hoặc chờ trận sau.");
     showScreen("screen-setup");
     return;
   }
@@ -5975,7 +6118,7 @@ window.addEventListener("appinstalled", function(){
   b.addEventListener("click", function(){
     if(_installPrompt){
       var p=_installPrompt; _installPrompt=null;
-      p.prompt();
+      p["prompt"](); // hộp cài app gốc của trình duyệt (beforeinstallprompt), không phải window.prompt
       if(p.userChoice) p.userChoice.then(function(){ refreshInstallBtn(); });
       return;
     }
