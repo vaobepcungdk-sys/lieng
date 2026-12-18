@@ -95,8 +95,7 @@
       .rim{position:absolute; inset:0; border-radius:50%; background:linear-gradient(160deg,var(--rim1),var(--rim2) 65%); box-shadow:0 30px 60px rgba(0,0,0,.5), inset 0 4px 0 rgba(255,255,255,.18)}
       .felt{position:absolute; inset:4.5% 3.2%; border-radius:50%; background:radial-gradient(ellipse at 50% 40%, var(--felt1), var(--felt2) 78%); box-shadow:inset 0 10px 34px rgba(0,0,0,.35)}
       .pot-wrap{position:absolute; left:50%; top:15%; transform:translateX(-50%); text-align:center; z-index:3}
-      .pot-label{font-weight:900; letter-spacing:2px; font-size:clamp(12px,2vw,17px); color:#eafff1; text-shadow:0 2px 6px rgba(0,0,0,.35)}
-      .pot-pill{margin-top:4px; background:var(--pill); color:#fff; font-weight:800; font-size:clamp(14px,2.4vw,20px); border-radius:999px; padding:6px 22px; box-shadow:0 6px 16px rgba(0,0,0,.3); white-space:nowrap}
+      .pot-pill{ background:var(--pill); color:#fff; font-weight:800; font-size:clamp(14px,2.4vw,20px); border-radius:999px; padding:6px 22px; box-shadow:0 6px 16px rgba(0,0,0,.3); white-space:nowrap}
 
       /* seats */
       .seat{position:absolute; width:0; height:0; z-index:5}
@@ -309,7 +308,6 @@
 
       /* ---------- POT Ở ĐÚNG TÂM BÀN: CHỈ LÀ CON SỐ TIỀN RÕ RÀNG — không chip, không đống tiền trang trí ---------- */
       .pot-wrap{left:50%; top:50%; transform:translate(-50%,-50%); z-index:30; pointer-events:none}
-      .pot-label{font-size:clamp(14px,2.4vw,19px); letter-spacing:3px; color:#ffe9a8}
       .pot-pill{background:#12163a; border:2.5px solid var(--gold); font-weight:900; font-size:clamp(23px,4.4vw,34px); padding:8px 30px; box-shadow:0 10px 26px rgba(0,0,0,.55), 0 0 22px rgba(245,197,66,.35), inset 0 2px 0 rgba(255,255,255,.25); color:#ffd94d}
       .pot-pill.pulse{animation:potPulse .38s ease-out}
       @keyframes potPulse{0%{transform:scale(1)}35%{transform:scale(1.14)}100%{transform:scale(1)}}
@@ -834,7 +832,6 @@
           <div class="rim"></div>
           <div class="felt"></div>
           <div class="pot-wrap">
-            <div class="pot-label">POT</div>
             <div class="pot-pill" id="potPill">0đ</div>
           </div>
           <div id="seats"></div>
